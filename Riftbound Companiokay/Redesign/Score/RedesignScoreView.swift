@@ -282,7 +282,7 @@ private struct Half: View {
                         .overlay(alignment: .trailing) {
                             if slot == Seat.you && !s.gameOver {
                                 GameActions(
-                                    accent: accent, lit: s.players[slot].score >= ScoreState.target, art: art,
+                                    lit: s.players[slot].score >= ScoreState.target, art: art,
                                     onWon: { confirm = .won }, onLost: { confirm = .lost },
                                     onReset: { if s.players.contains(where: { $0.score > 0 || $0.xp > 0 }) { confirm = .reset } }
                                 )

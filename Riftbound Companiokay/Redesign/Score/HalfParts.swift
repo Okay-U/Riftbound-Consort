@@ -64,11 +64,13 @@ private struct XpPill: View {
     let onXp: (Int) -> Void
     static let height: CGFloat = 38
     private static let gold = Color(hex: "FFD15C")
+    /// A tap on either end swells the whole pill, like the action pills (Okay, 2026-11-10).
+    @State private var taps = 0
 
     var body: some View {
         let on = xp > 0
         HStack(spacing: 0) {
-            XpStep(text: "−", label: "Spend one XP", edge: .leading, enabled: enabled, accent: accent) { onXp(-1) }
+            XpStep(text: "−", label: "Spend one XP", edge: .leading, enabled: enabled, accent: accent) { taps += 1; onXp(-1) }
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text("\(xp)")
                     .font(RiftFont.display(30))
@@ -87,17 +89,19 @@ private struct XpPill: View {
             .animation(.easeInOut(duration: 0.3), value: on)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(xp) XP")
-            XpStep(text: "+", label: "Gain one XP", edge: .trailing, enabled: enabled, accent: accent) { onXp(1) }
+            XpStep(text: "+", label: "Gain one XP", edge: .trailing, enabled: enabled, accent: accent) { taps += 1; onXp(1) }
         }
         .frame(height: Self.height)
         .background(Color.black.opacity(0.35), in: Capsule())
         .overlay(Capsule().stroke(Color.white.opacity(0.24), lineWidth: 1))
+        .tapSwell(taps)
     }
 
     private var divider: some View { Rectangle().fill(.white.opacity(0.14)).frame(width: 1, height: 16) }
 }
 
-/// One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its end.
+/// One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its
+/// end; the pill swells, not the end.
 private struct XpStep: View {
     let text: String
     let label: String
@@ -113,7 +117,7 @@ private struct XpStep: View {
             topLeadingRadius: edge == .leading ? r : 0, bottomLeadingRadius: edge == .leading ? r : 0,
             bottomTrailingRadius: edge == .trailing ? r : 0, topTrailingRadius: edge == .trailing ? r : 0
         )
-        LitButton(accessibility: label, enabled: enabled, pressedScale: 1, action: action) { lit in
+        LitButton(accessibility: label, enabled: enabled, pressedScale: 1, swells: false, action: action) { lit in
             Text(text)
                 .font(RiftFont.text(18, .semibold))
                 .foregroundStyle(Color.white.mix(with: accent.ink, by: lit))
@@ -278,7 +282,7 @@ struct ResultText: View {
 /// Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game,
 /// Reset zeroes it (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won takes the seat's colour from 8.
 struct GameActions: View {
-    let accent: Color
+    /// From 8 WON shows in Riftcount's green, whatever the seat's colour (Okay, 2026-11-10).
     let lit: Bool
     /// Over Legend art the words get a dark shade to stay readable.
     let art: Bool
@@ -288,7 +292,7 @@ struct GameActions: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
-            item("WON", label: "I won", color: lit ? accent : .white.opacity(0.85), weight: lit ? .bold : .semibold, action: onWon)
+            item("WON", label: "I won", color: lit ? RiftColor.you : .white.opacity(0.85), weight: lit ? .bold : .semibold, action: onWon)
             rule
             item("LOST", label: "I lost", color: .white.opacity(0.85), weight: .semibold, action: onLost)
             rule

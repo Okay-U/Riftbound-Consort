@@ -349,5 +349,11 @@ Mocked on the canvas "Scoreboard ohne 8er-Stopp" (direction 2, clickable), then 
    over the field colour), each anchored behind its half's number and cut at the line; past the middle and under the
    bars the ellipse's 35 % rim runs on without an edge.
 
+## Feedback round 10 (Okay, 2026-11-10, both platforms)
+
+1. The XP pill swells as a whole on a tap of either end, the action pills' swell (`tapSwell`); the ends no longer
+   swell on their own, which at 34pt was too small to see.
+2. From 8, WON shows in Riftcount's green (#2BE38B) instead of the seat's colour, which was orange on Okay's board.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

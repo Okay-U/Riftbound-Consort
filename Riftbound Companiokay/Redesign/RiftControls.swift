@@ -27,6 +27,8 @@ struct LitButton<Label: View>: View {
     var enabled = true
     /// 1 for Liquid Glass, which keeps its size while pressed.
     var pressedScale: CGFloat = 0.94
+    /// Off where a larger control swells instead (the XP pill's ends).
+    var swells = true
     let action: () -> Void
     @ViewBuilder let label: (CGFloat) -> Label
     @State private var taps = 0
@@ -34,16 +36,23 @@ struct LitButton<Label: View>: View {
     var body: some View {
         Button(action: { taps += 1; action() }) { EmptyView() }
             .buttonStyle(LitStyle(pressedScale: pressedScale, label: label))
-            .keyframeAnimator(initialValue: CGFloat(1), trigger: taps) { content, scale in
-                content.scaleEffect(scale)
-            } keyframes: { _ in
-                KeyframeTrack {
-                    SpringKeyframe(1.08, duration: 0.12, spring: .snappy)
-                    SpringKeyframe(1, duration: 0.4, spring: .bouncy)
-                }
-            }
+            .tapSwell(swells ? taps : 0)
             .disabled(!enabled)
             .accessibilityLabel(accessibility)
+    }
+}
+
+extension View {
+    /// The tap swell, each time `trigger` changes: a little bigger, then it settles (Okay, 2026-11-10: like Liquid Glass).
+    func tapSwell(_ trigger: Int) -> some View {
+        keyframeAnimator(initialValue: CGFloat(1), trigger: trigger) { content, scale in
+            content.scaleEffect(scale)
+        } keyframes: { _ in
+            KeyframeTrack {
+                SpringKeyframe(1.08, duration: 0.12, spring: .snappy)
+                SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+            }
+        }
     }
 }
 
