@@ -404,6 +404,13 @@ lost ("Who goes first? Darius lost the last game and chooses who starts this one
 legend by the card feed's current name (`CardStore.index` by card id): decks keep the name they were saved with, and
 Nasus's legend was saved as "Curator of the Sands", so no champion and no picture.
 
+Scoreboard, round 12 (2026-11-10, iOS the same): XP is one outlined pill (38dp, `XpPill`): spend, the count, gain, the
+count in a wider middle with hairlines to the ends, number and "XP" on one baseline. An end lights in the half's colour
+while pressed and keeps its size (`LitPress(pressedScale = 1f)`). With Legend art the line still looked stuck in the
+middle, because the shade sat on the half: the shades are drawn on the fields now (`Duel`, under the line), each
+anchored behind its half's number and clipped at the line, so past the middle and under the tab bar its 35 % rim runs
+on with the field (`legendShade(top, height, turned, from, to)`).
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor
