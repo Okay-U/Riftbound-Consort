@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -127,11 +128,11 @@ private fun XpCount(xp: Int) {
     val on = xp > 0
     val color by animateColorAsState(if (on) XpGold else Color.White, tween(300), label = "xp")
     val glow = if (on) with(LocalDensity.current) { TextShadow(XpGold.copy(alpha = 0.75f), Offset.Zero, 12.dp.toPx()) } else null
-    Column(Modifier.widthIn(min = 30.dp).clearAndSetSemantics { contentDescription = "$xp XP" }, horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicText("XP", style = Caps.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 0.16.em, color = if (on) XpGold.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.7f)))
+    Column(Modifier.widthIn(min = 34.dp).clearAndSetSemantics { contentDescription = "$xp XP" }, horizontalAlignment = Alignment.CenterHorizontally) {
+        BasicText("XP", style = Caps.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.16.em, color = if (on) XpGold.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.7f)))
         BasicText(
             "$xp",
-            style = TextStyle(fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum", color = color, shadow = glow),
+            style = TextStyle(fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum", color = color, shadow = glow),
         )
     }
 }
@@ -282,8 +283,9 @@ fun ActionGrid(accent: Color, ink: Color, onConquer: () -> Unit, onHold: () -> U
 }
 
 /**
- * Lights up under the finger and fades out after the tap (Okay, 2026-10-22: every tap needs an answer), and
- * shrinks a little like the mock's `:active`. [content] draws the button for a light of 0 to 1.
+ * Lights up under the finger and fades out after the tap (Okay, 2026-10-22: every tap needs an answer), shrinks a
+ * little like the mock's `:active`, and a tap swells it a little before it settles, like iOS's Liquid Glass (Okay,
+ * 2026-11-10). [content] draws the button for a light of 0 to 1.
  */
 @Composable
 private fun LitPress(onClick: () -> Unit, modifier: Modifier, label: String, enabled: Boolean = true, content: @Composable BoxScope.(Float) -> Unit) {
@@ -293,12 +295,14 @@ private fun LitPress(onClick: () -> Unit, modifier: Modifier, label: String, ena
     val scope = rememberCoroutineScope()
     LaunchedEffect(pressed) { if (pressed) light.animateTo(1f, tween(60)) else light.animateTo(0f, tween(520, easing = RiftEase)) }
     val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(250, easing = RiftEase), label = "press")
+    val swell = remember { Animatable(1f) }
     Box(
         modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale * swell.value; scaleY = scale * swell.value }
             .clickable(source, indication = null, enabled = enabled, onClickLabel = label, role = Role.Button) {
                 // A quick tap is over before the press lights up fully: flash once from full.
                 scope.launch { light.snapTo(1f); light.animateTo(0f, tween(520, easing = RiftEase)) }
+                scope.launch { swell.animateTo(1.08f, tween(120, easing = RiftEase)); swell.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
                 onClick()
             },
         contentAlignment = Alignment.Center,
@@ -403,13 +407,23 @@ fun HalfQuestion(
     }
 }
 
-/** After a lost game Riftbound lets the loser pick who starts the next one; the sheet waits on their half. */
+/**
+ * After a lost game Riftbound lets the loser pick who starts the next one. Asked in your half either way, the phone's
+ * owner taps it (Okay, 2026-11-10); [loser] is the opponent's name when they lost.
+ */
 @Composable
-fun StartChoiceSheet(accent: Color, ink: Color, onFirst: () -> Unit, onSecond: () -> Unit, modifier: Modifier = Modifier) {
-    HalfQuestion(
-        "Go first or second?", "You lost the last game, so you choose who starts this one.", "I go first", "I go second",
-        accent, ink, onFirst, onSecond, modifier,
-    )
+fun StartChoiceSheet(loser: String?, accent: Color, ink: Color, onLoserFirst: () -> Unit, onLoserSecond: () -> Unit, modifier: Modifier = Modifier) {
+    if (loser == null) {
+        HalfQuestion(
+            "Go first or second?", "You lost the last game, so you choose who starts this one.", "I go first", "I go second",
+            accent, ink, onLoserFirst, onLoserSecond, modifier,
+        )
+    } else {
+        HalfQuestion(
+            "Who goes first?", "$loser lost the last game and chooses who starts this one.", "I go first", "$loser goes first",
+            accent, ink, onLoserSecond, onLoserFirst, modifier,
+        )
+    }
 }
 
 @Composable

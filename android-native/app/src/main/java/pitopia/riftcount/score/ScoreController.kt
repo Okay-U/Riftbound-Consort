@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import pitopia.riftcount.cards.CardStore
 import pitopia.riftcount.data.DecklistStore
 import pitopia.riftcount.data.GameRecord
 import pitopia.riftcount.data.GameRecordStore
@@ -22,6 +23,7 @@ class ScoreController(
     private val scope: CoroutineScope,
     private val games: GameRecordStore,
     private val decks: DecklistStore,
+    private val cards: CardStore,
     private val now: () -> Long = System::currentTimeMillis,
     private val random: Random = Random.Default,
 ) {
@@ -80,7 +82,7 @@ class ScoreController(
 
     fun legend(slot: Int): String = when {
         !state.isDuel -> "Player ${slot + 1}"
-        slot == YOU -> decks.find(deckId)?.legend?.cardName?.let(::displayName) ?: "You"
+        slot == YOU -> deckLegend()?.let(::displayName) ?: "You"
         else -> opponent.trim().takeIf { it.isNotEmpty() }?.let(::displayName) ?: "Opponent"
     }
 
@@ -90,9 +92,15 @@ class ScoreController(
     /** The splash of your deck's legend or the opponent's (Legend art); null while that legend is unknown. */
     fun legendArtUrl(slot: Int): String? = when {
         !state.isDuel -> null
-        slot == YOU -> decks.find(deckId)?.legend?.cardName?.let(LegendArt::url)
+        slot == YOU -> deckLegend()?.let(LegendArt::url)
         else -> LegendArt.url(opponent)
     }
+
+    /**
+     * Your deck's legend under the card feed's current name: a deck keeps the name it was saved with, and the feed has
+     * renamed cards since (Nasus's legend was "Curator of the Sands": no champion, no picture).
+     */
+    private fun deckLegend(): String? = decks.find(deckId)?.legend?.let { cards.index[it.cardId]?.name ?: it.cardName }
 
     // --- scoring ---------------------------------------------------------------------------------
 

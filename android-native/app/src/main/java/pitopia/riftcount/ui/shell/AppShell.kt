@@ -86,7 +86,7 @@ fun AppShell() {
     val games = remember { GameRecordStore(docs) }
     val cardsUi = remember { CardsUi() }
     val decksUi = remember { DecksUi() }
-    val score = remember { ScoreController(scope, games, decks) }
+    val score = remember { ScoreController(scope, games, decks, cards) }
     val browser = remember { RiftBrowser(context) }
     val events = remember { EventsData(RiftApi(HttpTransport, Support.version(context).substringBefore(' ')), browser) }
     val eventsUi = remember { EventsUi() }
