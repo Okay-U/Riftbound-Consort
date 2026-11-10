@@ -411,6 +411,10 @@ middle, because the shade sat on the half: the shades are drawn on the fields no
 anchored behind its half's number and clipped at the line, so past the middle and under the tab bar its 35 % rim runs
 on with the field (`legendShade(top, height, turned, from, to)`).
 
+Scoreboard, round 13 (2026-11-10, iOS the same): the XP pill swells as a whole on a tap of either end (`tapSwell`), the
+ends no longer on their own (`LitPress(swells = false)`). From 8, WON shows in Riftcount's green (`RiftColors.You`)
+instead of the seat's colour.
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor

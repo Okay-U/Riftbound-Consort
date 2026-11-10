@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
@@ -127,13 +128,18 @@ private val XpDivider = Color.White.copy(alpha = 0.14f)
 @Composable
 private fun XpPill(xp: Int, enabled: Boolean, accent: Color, ink: Color, onXp: (Int) -> Unit) {
     val shape = RoundedCornerShape(50)
+    // A tap on either end swells the whole pill, like the action pills (Okay, 2026-11-10).
+    val swell = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val step = { delta: Int -> scope.launch { swell.tapSwell() }; onXp(delta) }
     Row(
-        Modifier.height(XpHeight).background(Color.Black.copy(alpha = 0.35f), shape).border(1.dp, Color.White.copy(alpha = 0.24f), shape),
+        Modifier.graphicsLayer { scaleX = swell.value; scaleY = swell.value }
+            .height(XpHeight).background(Color.Black.copy(alpha = 0.35f), shape).border(1.dp, Color.White.copy(alpha = 0.24f), shape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        XpStep("−", "Spend one XP", start = true, enabled, accent, ink) { onXp(-1) }
+        XpStep("−", "Spend one XP", start = true, enabled, accent, ink) { step(-1) }
         XpCount(xp)
-        XpStep("+", "Gain one XP", start = false, enabled, accent, ink) { onXp(1) }
+        XpStep("+", "Gain one XP", start = false, enabled, accent, ink) { step(1) }
     }
 }
 
@@ -170,13 +176,16 @@ private fun XpCount(xp: Int) {
     }
 }
 
-/** One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its end. */
+/**
+ * One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its end;
+ * the pill swells, not the end.
+ */
 @Composable
 private fun XpStep(text: String, label: String, start: Boolean, enabled: Boolean, accent: Color, ink: Color, onClick: () -> Unit) {
     // Round on the pill's outer side only.
     val r = XpHeight / 2
     val shape = if (start) RoundedCornerShape(topStart = r, bottomStart = r) else RoundedCornerShape(topEnd = r, bottomEnd = r)
-    LitPress(onClick, Modifier.size(34.dp, XpHeight), label, enabled, pressedScale = 1f) { lit ->
+    LitPress(onClick, Modifier.size(34.dp, XpHeight), label, enabled, pressedScale = 1f, swells = false) { lit ->
         Box(Modifier.matchParentSize().background(accent.copy(alpha = 0.9f * lit), shape))
         BasicText(text, style = RiftType.Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = lerp(Color.White, ink, lit)))
     }
@@ -244,13 +253,13 @@ fun ScoreNumber(
 
 /**
  * Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game, Reset zeroes it
- * (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won takes the seat's colour from 8; over Legend art ([art]) the
- * words get a dark shade to stay readable.
+ * (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won shows in Riftcount's green from 8, whatever the seat's colour;
+ * over Legend art ([art]) the words get a dark shade to stay readable.
  */
 @Composable
-fun GameActions(accent: Color, lit: Boolean, art: Boolean, onWon: () -> Unit, onLost: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
+fun GameActions(lit: Boolean, art: Boolean, onWon: () -> Unit, onLost: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     val shade = if (art) with(LocalDensity.current) { TextShadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1.dp.toPx()), 8.dp.toPx()) } else null
-    val won by animateColorAsState(if (lit) accent else Color.White.copy(alpha = 0.85f), tween(300), label = "won")
+    val won by animateColorAsState(if (lit) RiftColors.You else Color.White.copy(alpha = 0.85f), tween(300), label = "won")
     Column(modifier, horizontalAlignment = Alignment.End) {
         GameWord("WON", "I won", won, if (lit) FontWeight.Bold else FontWeight.SemiBold, shade, onWon)
         GameRule()
@@ -323,7 +332,7 @@ fun ActionGrid(accent: Color, ink: Color, onConquer: () -> Unit, onHold: () -> U
 @Composable
 private fun LitPress(
     onClick: () -> Unit, modifier: Modifier, label: String, enabled: Boolean = true, pressedScale: Float = 0.94f,
-    content: @Composable BoxScope.(Float) -> Unit,
+    swells: Boolean = true, content: @Composable BoxScope.(Float) -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -338,11 +347,17 @@ private fun LitPress(
             .clickable(source, indication = null, enabled = enabled, onClickLabel = label, role = Role.Button) {
                 // A quick tap is over before the press lights up fully: flash once from full.
                 scope.launch { light.snapTo(1f); light.animateTo(0f, tween(520, easing = RiftEase)) }
-                scope.launch { swell.animateTo(1.08f, tween(120, easing = RiftEase)); swell.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
+                if (swells) scope.launch { swell.tapSwell() }
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) { content(light.value) }
+}
+
+/** The tap swell: a little bigger, then it settles (iOS `tapSwell`). */
+private suspend fun Animatable<Float, AnimationVector1D>.tapSwell() {
+    animateTo(1.08f, tween(120, easing = RiftEase))
+    animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f))
 }
 
 /**
