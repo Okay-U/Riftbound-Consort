@@ -20,22 +20,15 @@ class ScoreRulesTest {
     }
 
     @Test
-    fun `the eighth point by conquering is asked for, hold wins directly`() {
-        val atSeven = ScoreState().points(YOU, 7)
-        val asked = atSeven.score(YOU, PointKind.Conquer, t0)
-        assertEquals(YOU, asked.asking)
-        assertEquals(7, asked.players[YOU].score)
-        val declined = asked.confirmFinalPoint(scoreIt = false, nowMs = t0)
-        assertEquals(-1, declined.asking)
-        assertEquals(7, declined.players[YOU].score)
-        val won = asked.confirmFinalPoint(scoreIt = true, nowMs = t0)
-        assertEquals(YOU, won.winner)
-        assertEquals(YOU, atSeven.score(YOU, PointKind.Hold, t0).winner)
+    fun `no stop at 8, the last point by conquering too, nothing is asked`() {
+        val s = ScoreState().points(YOU, 7).score(YOU, PointKind.Conquer, t0).points(YOU, 3)
+        assertEquals(11, s.players[YOU].score) // 2v2 plays to 11
+        assertFalse(s.gameOver)
     }
 
     @Test
     fun `a won game blocks points and undo until the next game`() {
-        val won = ScoreState().points(OPPONENT, 3).points(YOU, 8)
+        val won = ScoreState().points(OPPONENT, 3).points(YOU, 8).end(YOU)
         assertTrue(won.gameOver)
         assertFalse(won.canUndo)
         assertEquals(won, won.score(OPPONENT, PointKind.Hold, t0))
@@ -57,8 +50,6 @@ class ScoreRulesTest {
         assertEquals(OPPONENT, playing.end(OPPONENT).winner)
         assertEquals(conceded, conceded.end(OPPONENT)) // decided once
         assertEquals(OPPONENT, conceded.nextGame(t0).chooser) // the loser picks who starts next
-        val asked = ScoreState().points(YOU, 7).score(YOU, PointKind.Conquer, t0)
-        assertEquals(-1, asked.end(YOU).asking)
         val four = ScoreState().withPlayerCount(4)
         assertEquals(four, four.end(2)) // four players have no winner
         assertEquals(playing, playing.end(5))
@@ -66,7 +57,7 @@ class ScoreRulesTest {
 
     @Test
     fun `the last game's loser picks who starts the next one`() {
-        val next = ScoreState().points(OPPONENT, 8).nextGame(t0)
+        val next = ScoreState().points(OPPONENT, 8).end(OPPONENT).nextGame(t0)
         assertEquals(YOU, next.chooser)
         assertEquals(-1, next.withStarter(OPPONENT, t0).chooser)
         assertEquals(-1, next.points(OPPONENT, 1).chooser) // playing on without picking closes the question
@@ -100,18 +91,17 @@ class ScoreRulesTest {
     }
 
     @Test
-    fun `four players have no target and no conquer question`() {
+    fun `four players count on as well`() {
         val s = ScoreState().withPlayerCount(4).points(2, 9, PointKind.Conquer)
         assertEquals(9, s.players[2].score)
         assertEquals(-1, s.winner)
-        assertEquals(-1, s.asking)
     }
 
     @Test
     fun `the clock starts on the first point and times each game`() {
         val first = ScoreState().score(YOU, PointKind.Hold, t0)
         assertTrue(first.clock.isRunning)
-        val won = first.points(YOU, 7, at = t0 + 190_000)
+        val won = first.points(YOU, 7, at = t0 + 190_000).end(YOU)
         assertEquals(190, won.gameSeconds(t0 + 190_000))
         val next = won.nextGame(t0 + 600_000)
         assertTrue(next.clock.isRunning)

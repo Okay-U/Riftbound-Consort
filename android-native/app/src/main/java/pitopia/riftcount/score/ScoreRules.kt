@@ -3,7 +3,7 @@ package pitopia.riftcount.score
 import kotlinx.serialization.Serializable
 import pitopia.riftcount.data.ScoreEvent
 
-/** Points to win a game in a duel. */
+/** A duel's victory score: from here the number glows. The game still ends by hand. */
 const val TARGET = 8
 /** How long after a game its loser is asked who starts the next one; later the question is stale. */
 const val START_CHOICE_MS = 10 * 60_000L
@@ -24,9 +24,9 @@ data class Snapshot(val scores: List<Int>, val xps: List<Int>, val events: List<
 
 /**
  * The scoreboard, immutable: every action returns a new state. Rules follow the iOS app (undo of
- * 50 steps including XP, a score never below 0, unchanged scores are not recorded) and the chosen mock
- * (a duel ends at 8, the 8th point by conquering is asked for). Every game stands alone, also at a
- * PlayRiftbound event: the seam's Report sends the match (Okay, 2026-10-26).
+ * 50 steps including XP, a score never below 0, unchanged scores are not recorded). Scores count on past 8
+ * (2v2 plays to 11) and a game ends by hand, Won or Lost (Okay, 2026-11-10). Every game stands alone, also at
+ * a PlayRiftbound event: the seam's Report sends the match (Okay, 2026-10-26).
  */
 @Serializable
 data class ScoreState(
@@ -34,7 +34,6 @@ data class ScoreState(
     val events: List<ScoreEvent> = emptyList(),
     val history: List<Snapshot> = emptyList(),
     val winner: Int = -1,
-    val asking: Int = -1,
     val starter: Int = -1,
     val clock: MatchClock = MatchClock(),
     val lastGameEndSeconds: Int = 0,
@@ -53,28 +52,15 @@ data class ScoreState(
      */
     fun startChooser(nowMs: Long): Int = if (chooser >= 0 && nowMs - chooserSinceMs < START_CHOICE_MS) chooser else -1
 
-    /** Conquer, Hold or a card effect for [slot]; the 8th point by conquering waits for [confirmFinalPoint]. */
-    fun score(slot: Int, kind: PointKind, nowMs: Long): ScoreState {
-        if (gameOver) return this
-        if (isDuel && kind == PointKind.Conquer && players[slot].score == TARGET - 1) return copy(asking = slot)
-        return commit(slot, 1, kind.eventType, nowMs)
-    }
-
-    fun confirmFinalPoint(scoreIt: Boolean, nowMs: Long): ScoreState {
-        val slot = asking
-        val cleared = copy(asking = -1)
-        return if (scoreIt && slot >= 0) cleared.commit(slot, 1, PointKind.Conquer.eventType, nowMs) else cleared
-    }
+    /** Conquer, Hold or a card effect for [slot]: a point, also the last one (the players agreed on it). */
+    fun score(slot: Int, kind: PointKind, nowMs: Long): ScoreState = commit(slot, 1, kind.eventType, nowMs)
 
     /** "Fix": take a point back by hand. */
     fun fix(slot: Int, nowMs: Long): ScoreState = commit(slot, -1, "manual", nowMs)
 
-    /**
-     * Won or lost by hand (the seam's game menu): a concession, or the last points scored without the board.
-     * The scores stay as they are.
-     */
+    /** Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are. */
     fun end(winner: Int): ScoreState =
-        if (!isDuel || gameOver || winner !in players.indices) this else copy(winner = winner, asking = -1, chooser = -1)
+        if (!isDuel || gameOver || winner !in players.indices) this else copy(winner = winner, chooser = -1)
 
     private fun commit(slot: Int, delta: Int, type: String, nowMs: Long): ScoreState {
         if (gameOver && delta > 0) return this
@@ -90,16 +76,14 @@ data class ScoreState(
             else -> clock.start(nowMs)
         }
         val event = ScoreEvent(elapsedSeconds = clockNow.elapsedSeconds(nowMs), slot = slot, type = type, delta = new - old)
-        val next = copy(
+        return copy(
             players = players.mapIndexed { i, p -> if (i == slot) p.copy(score = new) else p },
             events = events + event,
             history = pushed(),
-            asking = -1,
             chooser = -1,
             clock = clockNow,
             lastGameEndSeconds = if (fresh) 0 else lastGameEndSeconds,
         )
-        return if (isDuel && new >= TARGET && !gameOver) next.copy(winner = slot) else next
     }
 
     fun xp(slot: Int, delta: Int): ScoreState {
@@ -115,14 +99,13 @@ data class ScoreState(
             players = players.mapIndexed { i, p -> p.copy(score = last.scores[i], xp = last.xps[i]) },
             events = last.events,
             history = history.dropLast(1),
-            asking = -1,
         )
     }
 
     /** Scores and XP back to 0 in the same game; undoable like the iOS reset. The match clock keeps running. */
     fun restart(): ScoreState {
         if (gameOver) return this
-        return copy(players = players.map { Player() }, events = emptyList(), history = pushed(), asking = -1)
+        return copy(players = players.map { Player() }, events = emptyList(), history = pushed())
     }
 
     /** After a won game: the next one; the clock runs on (iOS). */
@@ -130,7 +113,7 @@ data class ScoreState(
         if (!gameOver) return this
         return copy(
             players = players.map { Player() }, events = emptyList(), history = emptyList(),
-            winner = -1, asking = -1, starter = -1, chooser = if (isDuel) 1 - winner else -1, chooserSinceMs = nowMs,
+            winner = -1, starter = -1, chooser = if (isDuel) 1 - winner else -1, chooserSinceMs = nowMs,
             lastGameEndSeconds = clock.elapsedSeconds(nowMs),
         )
     }

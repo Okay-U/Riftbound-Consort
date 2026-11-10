@@ -386,6 +386,15 @@ Scoreboard, round 9 (2026-10-28, iOS the same): the opponent picker had no pictu
 as Starters (Annie, Garen, Lux, Master Yi - Wuju Bladesman): the art map was keyed by the full card name, the rows by
 the name without its printing. `CardQuery.legendArt` keys it like `legendNames`, the plain printing first.
 
+Scoreboard, round 10 (2026-11-10, iOS the same; mocked on the canvas "Scoreboard ohne 8er-Stopp"): players use the
+duel board for 2v2 (a team score each, victory at 11), and the board ended every game at 8. Scores count on now;
+from 8 the number glows in its seat's colour (in 2v2 too), the final point by conquering is no longer asked about,
+and "OF 8" is gone. A game ends by hand only: your half has WON, LOST and RESET (warning red) as words right of the
+score (`GameActions`), each behind a question in the half (`HalfQuestion`: "You won?", "You lost?", "Reset
+score?"); the opponent's half has none. Next game always shows in your half. The seam keeps dice and undo; four
+players keep Reset Score there (`GameDialog`). XP is twice the size (display face 24sp, buttons 34dp) and turns gold
+with a glow once it is above 0.
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor

@@ -31,9 +31,7 @@ class ScoreController(
         private set
     var toast by mutableStateOf<Toast?>(null)
         private set
-    var drew by mutableStateOf(-1)
-        private set
-    /** The seam's game menu: won, lost or restart. */
+    /** Four players' Reset in the seam; two players reset, win or lose in your half. */
     var gameMenu by mutableStateOf(false)
         private set
 
@@ -41,7 +39,6 @@ class ScoreController(
     var haptic: (Haptic) -> Unit = {}
 
     private val tumbles = mutableListOf<Job>()
-    private var drewJob: Job? = null
 
     // --- names from the active deck and the opponent's legend ---------------------------------
 
@@ -118,21 +115,11 @@ class ScoreController(
         show(startsText(starter))
     }
 
-    fun finalPoint(scoreIt: Boolean) {
-        val slot = state.asking
-        apply(state.confirmFinalPoint(scoreIt, now()), Haptic.Tick)
-        if (!scoreIt && slot >= 0) {
-            drew = slot
-            drewJob?.cancel()
-            drewJob = scope.launch { delay(2400); drew = -1 }
-        }
-    }
-
     fun openGameMenu() { if (!state.gameOver) gameMenu = true }
     fun closeGameMenu() { gameMenu = false }
     fun restart() { gameMenu = false; apply(state.restart(), Haptic.Warning) }
 
-    /** Won or lost by hand, like iOS's classic buttons: the game is recorded and Next game shows. */
+    /** Won or lost from your half: the game is recorded and Next game shows. */
     fun end(winner: Int) { gameMenu = false; apply(state.end(winner), null) }
 
     /** From Settings: an open who-goes-first duel has one die per seat, so it closes. */
