@@ -68,16 +68,16 @@ private struct XpCount: View {
         let on = xp > 0
         VStack(spacing: 0) {
             Text("XP")
-                .caps(9, tracking: 0.16, weight: .bold)
+                .caps(11, tracking: 0.16, weight: .bold)
                 .foregroundStyle(on ? Self.gold.opacity(0.9) : .white.opacity(0.7))
             Text("\(xp)")
-                .font(RiftFont.display(24))
+                .font(RiftFont.display(30))
                 .monospacedDigit()
                 .foregroundStyle(on ? Self.gold : .white)
                 .shadow(color: Self.gold.opacity(on ? 0.75 : 0), radius: 5)
                 .shadow(color: Self.gold.opacity(on ? 0.4 : 0), radius: 12)
         }
-        .frame(minWidth: 30)
+        .frame(minWidth: 34)
         .animation(.easeInOut(duration: 0.3), value: on)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(xp) XP")
@@ -116,27 +116,11 @@ struct ActionRow: View {
     let onFix: () -> Void
 
     var body: some View {
-        GlassGroup(spacing: 8) {
-            HStack(spacing: 8) {
-                ActionButton(title: "Conquer", delta: "+1", label: "Conquer, plus one point", filled: true, accent: accent, art: art, cue: cue, cued: true, action: onConquer)
-                ActionButton(title: "Hold", delta: "+1", label: "Hold, plus one point", filled: false, accent: accent, art: art, cue: cue, cued: true, action: onHold)
-                ActionButton(title: "Effect", delta: "+1", label: "Card effect, plus one point", filled: false, accent: accent, art: art, cue: cue, cued: true, action: onEffect)
-                ActionButton(title: "Fix", delta: "−1", label: "Correct, minus one point", filled: false, accent: accent, art: art, action: onFix)
-            }
-        }
-    }
-}
-
-/// Liquid Glass shapes that sit close together render as one group on iOS 26.
-private struct GlassGroup<Content: View>: View {
-    let spacing: CGFloat
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
+        HStack(spacing: 8) {
+            ActionButton(title: "Conquer", delta: "+1", label: "Conquer, plus one point", filled: true, accent: accent, art: art, cue: cue, cued: true, action: onConquer)
+            ActionButton(title: "Hold", delta: "+1", label: "Hold, plus one point", filled: false, accent: accent, art: art, cue: cue, cued: true, action: onHold)
+            ActionButton(title: "Effect", delta: "+1", label: "Card effect, plus one point", filled: false, accent: accent, art: art, cue: cue, cued: true, action: onEffect)
+            ActionButton(title: "Fix", delta: "−1", label: "Correct, minus one point", filled: false, accent: accent, art: art, action: onFix)
         }
     }
 }
@@ -151,16 +135,14 @@ struct ActionGrid: View {
     let onFix: () -> Void
 
     var body: some View {
-        GlassGroup(spacing: 6) {
-            VStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    ActionButton(title: "Conquer", delta: "+1", label: "Conquer, plus one point", filled: true, accent: accent, height: 40, cue: cue, cued: true, action: onConquer)
-                    ActionButton(title: "Hold", delta: "+1", label: "Hold, plus one point", filled: false, accent: accent, height: 40, cue: cue, cued: true, action: onHold)
-                }
-                HStack(spacing: 6) {
-                    ActionButton(title: "Effect", delta: "+1", label: "Card effect, plus one point", filled: false, accent: accent, height: 40, cue: cue, cued: true, action: onEffect)
-                    ActionButton(title: "Fix", delta: "−1", label: "Correct, minus one point", filled: false, accent: accent, height: 40, action: onFix)
-                }
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ActionButton(title: "Conquer", delta: "+1", label: "Conquer, plus one point", filled: true, accent: accent, height: 40, cue: cue, cued: true, action: onConquer)
+                ActionButton(title: "Hold", delta: "+1", label: "Hold, plus one point", filled: false, accent: accent, height: 40, cue: cue, cued: true, action: onHold)
+            }
+            HStack(spacing: 6) {
+                ActionButton(title: "Effect", delta: "+1", label: "Card effect, plus one point", filled: false, accent: accent, height: 40, cue: cue, cued: true, action: onEffect)
+                ActionButton(title: "Fix", delta: "−1", label: "Correct, minus one point", filled: false, accent: accent, height: 40, action: onFix)
             }
         }
     }
@@ -169,7 +151,8 @@ struct ActionGrid: View {
 /// Colour model C: Conquer is white with ink in the half's colour, the others dark with a light rim; over Legend
 /// art the mock's pills: Conquer filled in the half's colour and glowing, the others black 50 %. A tapped pill
 /// lights up in the half's colour for a moment. Liquid Glass on iOS 26 (Okay, 2026-10-22), the mock's
-/// capsules before. A tap on the score sends a ring of that colour out from the +1 pills at once and they give
+/// capsules before; plain glass, not interactive: its own touch answer lit the neighbours and answered taps on
+/// the questions above (Okay, 2026-11-10). A tap on the score sends a ring of that colour out from the +1 pills at once and they give
 /// a little (`cue`; Okay's pick, mock "C · Ripple", 2026-10-27): points go here, not on the number.
 private struct ActionButton: View {
     let title: String
@@ -213,7 +196,7 @@ private struct ActionButton: View {
         if #available(iOS 26, *) {
             LitButton(accessibility: label, pressedScale: 1, action: action) { pressed in
                 face(color: filled ? ink : .white)
-                    .glassEffect(.regular.tint(fill(pressed)).interactive(), in: Capsule())
+                    .glassEffect(.regular.tint(fill(pressed)), in: Capsule())
                     .shadow(color: accent.opacity(glow(pressed)), radius: 13 + 6 * pressed)
             }
         } else {
@@ -343,6 +326,8 @@ struct HalfQuestion: View {
         .background(Color(hex: "0E0E0E").opacity(0.96), in: RoundedRectangle(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.14), lineWidth: 1))
         .rise()
+        // Answered, it sinks away the way it rose (with the closing change animated).
+        .transition(.asymmetric(insertion: .identity, removal: .opacity.combined(with: .offset(y: 24))))
     }
 
     /// Won, Lost and Reset ask first: a slip must not end or wipe the game.
@@ -361,12 +346,20 @@ struct HalfQuestion: View {
         )
     }
 
-    /// After a lost game Riftbound lets the loser pick who starts the next one.
-    static func startChoice(accent: Color, onFirst: @escaping () -> Void, onSecond: @escaping () -> Void) -> HalfQuestion {
-        HalfQuestion(
-            title: "Go first or second?",
-            text: "You lost the last game, so you choose who starts this one.",
-            yes: "I go first", no: "I go second", accent: accent, onYes: onFirst, onNo: onSecond
+    /// After a lost game Riftbound lets the loser pick who starts the next one. Asked in your half either way,
+    /// the phone's owner taps it (Okay, 2026-11-10); `loser` is the opponent's name when they lost.
+    static func startChoice(
+        loser: String?, accent: Color, onLoserFirst: @escaping () -> Void, onLoserSecond: @escaping () -> Void
+    ) -> HalfQuestion {
+        guard let loser else {
+            return HalfQuestion(
+                title: "Go first or second?", text: "You lost the last game, so you choose who starts this one.",
+                yes: "I go first", no: "I go second", accent: accent, onYes: onLoserFirst, onNo: onLoserSecond
+            )
+        }
+        return HalfQuestion(
+            title: "Who goes first?", text: "\(loser) lost the last game and chooses who starts this one.",
+            yes: "I go first", no: "\(loser) goes first", accent: accent, onYes: onLoserSecond, onNo: onLoserFirst
         )
     }
 }

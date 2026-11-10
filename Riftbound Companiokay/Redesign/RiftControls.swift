@@ -20,19 +20,28 @@ struct PressScale: ButtonStyle {
     }
 }
 
-/// Lights up under the finger and fades out after the tap (Okay: every tap needs an answer); `label`
-/// draws the button for a light of 0 to 1.
+/// Lights up under the finger and fades out after the tap (Okay: every tap needs an answer), and a tap swells it
+/// a little before it settles, like Liquid Glass (Okay, 2026-11-10); `label` draws the button for a light of 0 to 1.
 struct LitButton<Label: View>: View {
     let accessibility: String
     var enabled = true
-    /// 1 for Liquid Glass, which answers the press itself.
+    /// 1 for Liquid Glass, which keeps its size while pressed.
     var pressedScale: CGFloat = 0.94
     let action: () -> Void
     @ViewBuilder let label: (CGFloat) -> Label
+    @State private var taps = 0
 
     var body: some View {
-        Button(action: action) { EmptyView() }
+        Button(action: { taps += 1; action() }) { EmptyView() }
             .buttonStyle(LitStyle(pressedScale: pressedScale, label: label))
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: taps) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    SpringKeyframe(1.08, duration: 0.12, spring: .snappy)
+                    SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+                }
+            }
             .disabled(!enabled)
             .accessibilityLabel(accessibility)
     }

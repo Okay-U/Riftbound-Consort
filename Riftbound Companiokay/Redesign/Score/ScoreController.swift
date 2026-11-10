@@ -32,6 +32,7 @@ final class ScoreController: ObservableObject {
 
     private weak var games: GameRecordStore?
     private weak var decks: DecklistStore?
+    private weak var cards: CardStore?
     private var tumbles: [Task<Void, Never>] = []
     private let defaults = UserDefaults.standard
 
@@ -45,9 +46,10 @@ final class ScoreController: ObservableObject {
     }
 
     /// The stores live at the app root; the board needs them for names and the match log.
-    func attach(games: GameRecordStore, decks: DecklistStore) {
+    func attach(games: GameRecordStore, decks: DecklistStore, cards: CardStore) {
         self.games = games
         self.decks = decks
+        self.cards = cards
         // The halves were drawn before: now they can name your deck's legend.
         objectWillChange.send()
     }
@@ -57,7 +59,7 @@ final class ScoreController: ObservableObject {
     func legend(_ slot: Int) -> String {
         guard state.isDuel else { return "Player \(slot + 1)" }
         if slot == Seat.you {
-            return activeDeck?.legend.map { Self.displayName($0.cardName) } ?? "You"
+            return deckLegend.map(Self.displayName) ?? "You"
         }
         let name = opponent.trimmingCharacters(in: .whitespaces)
         return name.isEmpty ? "Opponent" : Self.displayName(name)
@@ -71,8 +73,15 @@ final class ScoreController: ObservableObject {
     /// The splash of your deck's legend or the opponent's (Legend art); nil while that legend is unknown.
     func legendArtURL(_ slot: Int) -> URL? {
         guard state.isDuel else { return nil }
-        let legend = slot == Seat.you ? activeDeck?.legend?.cardName : opponent
+        let legend = slot == Seat.you ? deckLegend : opponent
         return legend.flatMap(LegendArt.url)
+    }
+
+    /// Your deck's legend under the card feed's current name: a deck keeps the name it was saved with, and the
+    /// feed has renamed cards since (Nasus's legend was "Curator of the Sands": no champion, no picture).
+    private var deckLegend: String? {
+        guard let entry = activeDeck?.legend else { return nil }
+        return cards?.allCards.first { $0.id == entry.cardId }?.name ?? entry.cardName
     }
 
     private var activeDeck: Decklist? {

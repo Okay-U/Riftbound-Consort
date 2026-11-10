@@ -14,6 +14,7 @@ import UIKit
 struct RedesignScoreView: View {
     @EnvironmentObject private var games: GameRecordStore
     @EnvironmentObject private var decks: DecklistStore
+    @EnvironmentObject private var cards: CardStore
     @EnvironmentObject private var riftMatch: PlayRiftboundMatchStore
     @EnvironmentObject private var riftBrowser: PlayRiftboundBrowser
     @AppStorage("playerCount") private var playerCount = 2
@@ -89,7 +90,9 @@ struct RedesignScoreView: View {
         .sheet(item: $reporting) { target in
             RiftReportSheet(target: target, onToast: c.show) { refresh(force: true) }
         }
-        .onAppear { c.attach(games: games, decks: decks) }
+        .onAppear { c.attach(games: games, decks: decks, cards: cards) }
+        // The legend's name comes from the card feed, which may arrive after the board.
+        .onChange(of: cards.allCards.count) { _, _ in c.attach(games: games, decks: decks, cards: cards) }
         .onChange(of: playerCount, initial: true) { _, count in c.setPlayers(count) }
         // The pairing is asked for when the board shows (pairings go up between rounds), not on a timer.
         .task { refresh(force: false) }
@@ -142,6 +145,7 @@ private struct DuelBoard: View {
         // What the board draws in a seat's colour; the fields take the colour itself, deep.
         let colors = seats.map(\.lifted)
         let center = area / 2
+        let line = lineTarget(s, roll, center: center)
         let leader: Int = {
             if let roll { return roll.winner }
             if s.players[Seat.you].score > s.players[Seat.opponent].score { return Seat.you }
@@ -150,15 +154,16 @@ private struct DuelBoard: View {
         }()
         ZStack(alignment: .top) {
             TerritoryFields(
-                line: lineTarget(s, roll, center: center) + insets.top, middle: center + insets.top,
+                line: line + insets.top, middle: center + insets.top,
                 seats: seats, pictures: art,
                 lineColor: leader < 0 ? .white.opacity(0.7) : colors[leader]
             )
             .ignoresSafeArea()
             VStack(spacing: 0) {
                 // Turned, the far half's bottom edge is the screen's top.
-                Half(c: c, slot: Seat.opponent, colors: colors, art: art[Seat.opponent] != nil, extend: insets.top).rotationEffect(.degrees(180))
-                Half(c: c, slot: Seat.you, colors: colors, art: art[Seat.you] != nil, extend: insets.bottom)
+                Half(c: c, slot: Seat.opponent, colors: colors, art: art[Seat.opponent] != nil, extend: insets.top, cut: max(0, center - line))
+                    .rotationEffect(.degrees(180))
+                Half(c: c, slot: Seat.you, colors: colors, art: art[Seat.you] != nil, extend: insets.bottom, cut: max(0, line - center))
             }
             .frame(height: area)
             Seam(c: c, match: match, checking: checking, onCheck: onCheck, onOpenEvent: onOpenEvent, onReport: onReport)
@@ -232,6 +237,8 @@ private struct Half: View {
     var art = false
     /// How far its field runs on past its outer edge, so the shade does too.
     var extend: CGFloat = 0
+    /// How far the other field reaches into this half from the middle: the shade stops at the line there.
+    var cut: CGFloat = 0
     /// A tap on the score asks the action pills to light up.
     @State private var cue = 0
     @State private var confirm: GameConfirm?
@@ -300,15 +307,26 @@ private struct Half: View {
             Group {
                 if roll == nil, let confirm, !s.gameOver {
                     question(confirm, s)
-                } else if roll == nil && c.startChooser == slot && !s.gameOver {
-                    HalfQuestion.startChoice(accent: accent, onFirst: { c.pickStart(first: true) }, onSecond: { c.pickStart(first: false) })
+                } else if roll == nil && slot == Seat.you && c.startChooser >= 0 && !s.gameOver {
+                    HalfQuestion.startChoice(
+                        loser: c.startChooser == Seat.you ? nil : c.shortName(Seat.opponent), accent: accent,
+                        onLoserFirst: { withAnimation(.rift(0.45)) { c.pickStart(first: true) } },
+                        onLoserSecond: { withAnimation(.rift(0.45)) { c.pickStart(first: false) } }
+                    )
                 }
             }
             .padding(12)
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { if art { LegendShade(extend: extend).padding(.bottom, -extend) } }
+        .background {
+            if art {
+                LegendShade(extend: extend)
+                    .padding(.bottom, -extend)
+                    .mask(alignment: .top) { Rectangle().padding(.top, cut) }
+                    .animation(.rift(1.1), value: cut)
+            }
+        }
     }
 
     @ViewBuilder private func bottomRow(_ s: ScoreState, accent: Color) -> some View {
@@ -327,16 +345,17 @@ private struct Half: View {
         let mine = s.players[Seat.you].score
         let theirs = s.players[Seat.opponent].score
         let accent = colors[Seat.you]
+        let close = { withAnimation(.rift(0.45)) { confirm = nil } }
         switch kind {
         case .won:
-            return .won(score: "\(mine)–\(theirs)", accent: accent, onYes: { confirm = nil; c.end(winner: Seat.you) }, onNo: { confirm = nil })
+            return .won(score: "\(mine)–\(theirs)", accent: accent, onYes: { close(); c.end(winner: Seat.you) }, onNo: close)
         case .lost:
             return .lost(
                 winner: c.shortName(Seat.opponent), score: "\(theirs)–\(mine)", accent: accent,
-                onYes: { confirm = nil; c.end(winner: Seat.opponent) }, onNo: { confirm = nil }
+                onYes: { close(); c.end(winner: Seat.opponent) }, onNo: close
             )
         case .reset:
-            return .reset(onYes: { confirm = nil; c.restart() }, onNo: { confirm = nil })
+            return .reset(onYes: { close(); c.restart() }, onNo: close)
         }
     }
 }

@@ -323,5 +323,20 @@ Mocked on the canvas "Scoreboard ohne 8er-Stopp" (direction 2, clickable), then 
 3. Next game always shows in your half, whoever won.
 4. XP is twice the size (display face 24pt, buttons 34pt) and turns gold with a glow once it is above 0.
 
+## Feedback round 8 (Okay, 2026-11-10, both platforms)
+
+1. XP's label and number grew again (11pt and 30pt); the buttons stay at 34pt.
+2. A legend's shade behind the number ended at the middle, not at the line: when the line moved into a half without
+   a picture, that strip of it turned dark with a hard edge in the middle. The shade is cut at the line now and
+   follows it.
+3. The action pills' Liquid Glass is no longer interactive: its own touch answer lit the neighbouring pills, flashed
+   white, and answered taps on a question sheet above the pills. Every lit button (action pills, XP) instead swells
+   a little on a tap and settles, like the tab bar.
+4. The Won, Lost and Reset questions and the start question sink away when answered instead of vanishing.
+5. Who starts the next game is asked in your half also when the opponent lost ("Who goes first? Darius lost the
+   last game and chooses who starts this one.").
+6. The board names your deck's legend by the card feed's current name (looked up by card id): decks keep the name
+   they were saved with, and Nasus's legend was saved as "Curator of the Sands", so no champion and no picture.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.
