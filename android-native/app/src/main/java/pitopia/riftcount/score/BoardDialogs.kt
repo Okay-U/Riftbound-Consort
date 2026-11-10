@@ -39,25 +39,13 @@ fun OpenEventDialog(event: String, onStay: () -> Unit, onOpen: () -> Unit) {
 }
 
 /**
- * The seam's Reset Score (Okay, 2026-10-26): Reset sets the game to 0 and Undo brings it back; I won / I lost end
- * the game as it stands, for a concession or points the board missed. Four players only reset.
+ * Four players' Reset Score in the seam (Okay, 2026-10-26): Reset sets the game to 0 and Undo brings it back. Two
+ * players reset, win or lose in your half.
  */
 @Composable
-fun GameDialog(duel: Boolean, swatches: List<Swatch>, onKeep: () -> Unit, onEnd: (Int) -> Unit, onRestart: () -> Unit) {
+fun GameDialog(onKeep: () -> Unit, onRestart: () -> Unit) {
     DialogFrame(onKeep) {
-        if (duel) {
-            DialogText(
-                "Reset the score or end the game?",
-                "Reset sets both scores and XP back to 0, and Undo brings them back. Won or lost ends the game as it stands, for a concession or points the board missed.",
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("I won", { onEnd(YOU) }, Modifier.weight(1f).height(46.dp), fill = swatches[YOU].color, ink = swatches[YOU].ink)
-                Pill("I lost", { onEnd(OPPONENT) }, Modifier.weight(1f).height(46.dp), fill = swatches[OPPONENT].color, ink = swatches[OPPONENT].ink)
-            }
-            Spacer(Modifier.height(8.dp))
-        } else {
-            DialogText("Reset the score?", "All scores and XP go back to 0, and Undo brings them back.")
-        }
+        DialogText("Reset the score?", "All scores and XP go back to 0, and Undo brings them back.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill("Keep playing", onKeep, Modifier.weight(1f).height(46.dp))
             Pill("Reset", onRestart, Modifier.weight(1f).height(46.dp), fill = RiftColors.Danger, ink = Color.Black)

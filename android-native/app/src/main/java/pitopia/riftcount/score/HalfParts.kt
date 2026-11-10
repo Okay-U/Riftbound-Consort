@@ -3,6 +3,7 @@ package pitopia.riftcount.score
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDp
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import pitopia.riftcount.ui.common.Pill
 import pitopia.riftcount.ui.common.Pressable
+import pitopia.riftcount.ui.theme.RiftColors
 import pitopia.riftcount.ui.theme.RiftEase
 import pitopia.riftcount.ui.theme.RiftType
 
@@ -106,37 +110,63 @@ fun TopLine(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("XP $xp", style = RiftType.Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color.White.copy(alpha = 0.84f)))
-            Spacer(Modifier.width(5.dp))
             XpButton("−", "Spend one XP", shown, accent, ink) { onXp(-1) }
-            Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(4.dp))
+            XpCount(xp)
+            Spacer(Modifier.width(4.dp))
             XpButton("+", "Gain one XP", shown, accent, ink) { onXp(1) }
         }
     }
 }
 
+private val XpGold = Color(0xFFFFD15C)
+
+/** XP in the display face, gold and glowing once there is any (Okay, 2026-11-10: it was too small to see). */
+@Composable
+private fun XpCount(xp: Int) {
+    val on = xp > 0
+    val color by animateColorAsState(if (on) XpGold else Color.White, tween(300), label = "xp")
+    val glow = if (on) with(LocalDensity.current) { TextShadow(XpGold.copy(alpha = 0.75f), Offset.Zero, 12.dp.toPx()) } else null
+    Column(Modifier.widthIn(min = 30.dp).clearAndSetSemantics { contentDescription = "$xp XP" }, horizontalAlignment = Alignment.CenterHorizontally) {
+        BasicText("XP", style = Caps.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 0.16.em, color = if (on) XpGold.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.7f)))
+        BasicText(
+            "$xp",
+            style = TextStyle(fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum", color = color, shadow = glow),
+        )
+    }
+}
+
 @Composable
 private fun XpButton(text: String, label: String, enabled: Boolean, accent: Color, ink: Color, onClick: () -> Unit) {
-    LitPress(onClick, Modifier.size(30.dp), label, enabled) { lit ->
+    LitPress(onClick, Modifier.size(34.dp), label, enabled) { lit ->
         Box(
             Modifier.matchParentSize()
                 .background(lerp(Color.Black.copy(alpha = 0.35f), accent, 0.9f * lit), CircleShape)
                 .border(1.dp, lerp(Color.White.copy(alpha = 0.24f), accent, lit), CircleShape),
         )
-        BasicText(text, style = RiftType.Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = lerp(Color.White, ink, lit)))
+        BasicText(text, style = RiftType.Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = lerp(Color.White, ink, lit)))
     }
 }
 
-/** The big number: the old value blurs up and away, the new one rises in, a drop of colour spreads. */
+/**
+ * The big number: the old value blurs up and away, the new one rises in, a drop of colour spreads. From 8 it glows in its
+ * seat's colour (no stop there, 2v2 plays to 11).
+ */
 @Composable
 fun ScoreNumber(
-    value: Int, accent: Color, won: Boolean, label: String, modifier: Modifier = Modifier, showTarget: Boolean = true, sizeDp: Float = 188f,
+    value: Int, accent: Color, won: Boolean, label: String, modifier: Modifier = Modifier, sizeDp: Float = 188f,
     shadowed: Boolean = false,
 ) {
     val density = LocalDensity.current
     val numberSize = with(density) { sizeDp.dp.toSp() }
-    // Over Legend art ([shadowed]): the mock's soft shadow, so the number stands off the picture.
-    val shadow = if (shadowed) with(density) { TextShadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 6.dp.toPx()), 34.dp.toPx()) } else null
+    // Below 8 over Legend art ([shadowed]): the mock's soft shadow, so the number stands off the picture.
+    val shadow = with(density) {
+        when {
+            value >= TARGET -> TextShadow(accent.copy(alpha = 0.8f), Offset.Zero, 24.dp.toPx())
+            shadowed -> TextShadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 6.dp.toPx()), 34.dp.toPx())
+            else -> null
+        }
+    }
     val style = TextStyle(
         fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = numberSize, lineHeight = numberSize,
         fontFeatureSettings = "tnum", color = Color.White, textAlign = TextAlign.Center, shadow = shadow,
@@ -175,14 +205,37 @@ fun ScoreNumber(
             // The blur only draws inside its own layer: room around the digits, or it ends in a box.
             BasicText(v.toString(), Modifier.wrapContentSize(unbounded = true).blur(blur, BlurredEdgeTreatment.Unbounded).padding(32.dp), style = style)
         }
-        if (showTarget) {
-            BasicText(
-                "OF $TARGET",
-                Modifier.align(Alignment.BottomCenter).offset(y = 10.dp),
-                style = Caps.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp, letterSpacing = 0.2.em, color = Color.White.copy(alpha = 0.74f), shadow = shadow),
-            )
-        }
     }
+}
+
+/**
+ * Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game, Reset zeroes it
+ * (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won takes the seat's colour from 8; over Legend art ([art]) the
+ * words get a dark shade to stay readable.
+ */
+@Composable
+fun GameActions(accent: Color, lit: Boolean, art: Boolean, onWon: () -> Unit, onLost: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
+    val shade = if (art) with(LocalDensity.current) { TextShadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1.dp.toPx()), 8.dp.toPx()) } else null
+    val won by animateColorAsState(if (lit) accent else Color.White.copy(alpha = 0.85f), tween(300), label = "won")
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        GameWord("WON", "I won", won, if (lit) FontWeight.Bold else FontWeight.SemiBold, shade, onWon)
+        GameRule()
+        GameWord("LOST", "I lost", Color.White.copy(alpha = 0.85f), FontWeight.SemiBold, shade, onLost)
+        GameRule()
+        GameWord("RESET", "Reset score", RiftColors.Danger, FontWeight.SemiBold, shade, onReset)
+    }
+}
+
+@Composable
+private fun GameWord(text: String, label: String, color: Color, weight: FontWeight, shade: TextShadow?, onClick: () -> Unit) {
+    Pressable(onClick, Modifier.height(40.dp), pressedScale = 0.96f, label = label, contentAlignment = Alignment.CenterEnd) {
+        BasicText(text, Modifier.padding(start = 16.dp), style = Caps.copy(fontSize = 13.sp, fontWeight = weight, color = color, shadow = shade))
+    }
+}
+
+@Composable
+private fun GameRule() {
+    Box(Modifier.width(26.dp).height(1.dp).background(Color.White.copy(alpha = 0.3f)))
 }
 
 @Composable
@@ -330,21 +383,21 @@ fun ResultText(title: String, sub: String, accent: Color, modifier: Modifier = M
     }
 }
 
+/** A question that waits on a half: your Won, Lost or Reset, or who starts after a lost game. */
 @Composable
-fun FinalPointSheet(accent: Color, ink: Color, onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier) {
+fun HalfQuestion(
+    title: String, text: String, yes: String, no: String, accent: Color, ink: Color, onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(24.dp)
     Rise(modifier) {
         Column(Modifier.fillMaxWidth().background(Color(0xF50E0E0E), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(18.dp)) {
-            BasicText("Final point by conquering", style = RiftType.Body.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White))
+            BasicText(title, style = RiftType.Body.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White))
             Spacer(Modifier.height(6.dp))
-            BasicText(
-                "It only counts if you already scored every other battlefield this turn. Otherwise you draw a card instead.",
-                style = RiftType.Body.copy(fontSize = 13.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.8f)),
-            )
+            BasicText(text, style = RiftType.Body.copy(fontSize = 13.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.8f)))
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Yes, score it", onYes, Modifier.weight(1f).height(46.dp), fill = accent, ink = ink)
-                Pill("No, draw a card", onNo, Modifier.weight(1f).height(46.dp))
+                Pill(yes, onYes, Modifier.weight(1f).height(46.dp), fill = accent, ink = ink)
+                Pill(no, onNo, Modifier.weight(1f).height(46.dp))
             }
         }
     }
@@ -353,22 +406,10 @@ fun FinalPointSheet(accent: Color, ink: Color, onYes: () -> Unit, onNo: () -> Un
 /** After a lost game Riftbound lets the loser pick who starts the next one; the sheet waits on their half. */
 @Composable
 fun StartChoiceSheet(accent: Color, ink: Color, onFirst: () -> Unit, onSecond: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(24.dp)
-    Rise(modifier) {
-        Column(Modifier.fillMaxWidth().background(Color(0xF50E0E0E), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(18.dp)) {
-            BasicText("Go first or second?", style = RiftType.Body.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White))
-            Spacer(Modifier.height(6.dp))
-            BasicText(
-                "You lost the last game, so you choose who starts this one.",
-                style = RiftType.Body.copy(fontSize = 13.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.8f)),
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("I go first", onFirst, Modifier.weight(1f).height(46.dp), fill = accent, ink = ink)
-                Pill("I go second", onSecond, Modifier.weight(1f).height(46.dp))
-            }
-        }
-    }
+    HalfQuestion(
+        "Go first or second?", "You lost the last game, so you choose who starts this one.", "I go first", "I go second",
+        accent, ink, onFirst, onSecond, modifier,
+    )
 }
 
 @Composable

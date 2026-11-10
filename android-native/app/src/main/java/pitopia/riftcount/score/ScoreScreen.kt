@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,17 +41,14 @@ import androidx.compose.ui.unit.dp
 import pitopia.riftcount.cards.CardStore
 import pitopia.riftcount.data.AppSettings
 import pitopia.riftcount.data.Decklist
+import pitopia.riftcount.ui.theme.RiftColors
 import pitopia.riftcount.ui.theme.RiftEase
 
 /** The Score tab. [bottomReserve] is the room the tab bar takes at the bottom; both halves end above it. */
 @Composable
 fun ScoreScreen(c: ScoreController, bottomReserve: Dp, decks: List<Decklist>, cards: CardStore, match: MatchInfo?) {
-    BackHandler(enabled = c.duel != null || c.gameMenu || c.state.asking >= 0) {
-        when {
-            c.gameMenu -> c.closeGameMenu()
-            c.state.asking >= 0 -> c.finalPoint(false)
-            else -> c.closeDuel()
-        }
+    BackHandler(enabled = c.duel != null || c.gameMenu) {
+        if (c.gameMenu) c.closeGameMenu() else c.closeDuel()
     }
     val slots = c.state.players.size
     val swatches = List(slots) { PlayerColors.forSlot(it, slots) }
@@ -59,7 +57,7 @@ fun ScoreScreen(c: ScoreController, bottomReserve: Dp, decks: List<Decklist>, ca
         if (c.state.isDuel) Duel(c, swatches, area, maxHeight, match) else FourPlayers(c, swatches, area, maxHeight - area)
         // Centred on the seam like the mock, so it never covers a player's own controls.
         BoardToast(c.toast, c::clearToast, Modifier.align(Alignment.TopCenter).offset(y = area / 2 - 20.dp))
-        if (c.gameMenu) GameDialog(c.state.isDuel, swatches, c::closeGameMenu, c::end, c::restart)
+        if (c.gameMenu) GameDialog(c::closeGameMenu, c::restart)
     }
     when (c.setupSlot) {
         YOU -> DeckPickSheet(c, decks, cards.index, c::closeSetup)
@@ -126,6 +124,8 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
     val alpha by animateFloatAsState(if (dim) 0.32f else 1f, tween(900, easing = RiftEase), label = "dim")
     // A tap on the score asks the action pills to light up.
     var cue by remember { mutableIntStateOf(0) }
+    var confirm by remember { mutableStateOf<GameConfirm?>(null) }
+    BackHandler(enabled = confirm != null) { confirm = null }
     val shade by animateFloatAsState(if (art) 1f else 0f, tween(600), label = "shade")
     Box(modifier.fillMaxWidth().drawBehind { if (shade > 0f) legendShade(shade, extend.toPx()) }) {
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 18.dp).graphicsLayer { this.alpha = alpha }) {
@@ -137,25 +137,60 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
                     shown = !s.gameOver, onName = { c.openSetup(slot) },
                 )
                 Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { cue++ } }, contentAlignment = Alignment.Center) {
-                    ScoreNumber(s.players[slot].score, accent, won = s.winner == slot, label = "${haves(c.shortName(slot))} ${s.players[slot].score} of $TARGET points", shadowed = art)
+                    val n = s.players[slot].score
+                    ScoreNumber(n, accent, won = s.winner == slot, label = "${haves(c.shortName(slot))} $n ${if (n == 1) "point" else "points"}", shadowed = art)
+                    // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
+                    if (slot == YOU && !s.gameOver) {
+                        GameActions(
+                            accent, lit = n >= TARGET, art = art,
+                            onWon = { confirm = GameConfirm.Won }, onLost = { confirm = GameConfirm.Lost },
+                            onReset = { if (s.players.any { it.score > 0 || it.xp > 0 }) confirm = GameConfirm.Reset },
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                        )
+                    }
                 }
-                when {
-                    !s.gameOver -> ActionRow(accent, ink, { c.score(slot, PointKind.Conquer) }, { c.score(slot, PointKind.Hold) }, { c.score(slot, PointKind.Effect) }, { c.fix(slot) }, cue = cue, art = art)
-                    s.winner == slot -> NextGameButton("Next game", accent, ink, c::nextGame)
-                    else -> Spacer(Modifier.height(54.dp))
+                if (!s.gameOver) {
+                    ActionRow(accent, ink, { c.score(slot, PointKind.Conquer) }, { c.score(slot, PointKind.Hold) }, { c.score(slot, PointKind.Effect) }, { c.fix(slot) }, cue = cue, art = art)
+                } else {
+                    Spacer(Modifier.height(54.dp))
                 }
             }
         }
         if (d == null && s.winner == slot) {
             ResultText("WIN", "${s.players[slot].score}–${s.players[1 - slot].score}", accent, Modifier.align(Alignment.TopCenter).padding(top = 80.dp))
         }
-        if (d == null && s.asking == slot) {
-            FinalPointSheet(accent, ink, { c.finalPoint(true) }, { c.finalPoint(false) }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+        // The phone's owner sits here, so Next game is theirs whoever won; outside the loser's dimming.
+        if (d == null && s.gameOver && slot == YOU) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 18.dp)) {
+                NextGameButton("Next game", accent, ink, c::nextGame)
+            }
         }
-        if (d == null && c.startChooser() == slot && !s.gameOver) {
+        val question = confirm
+        if (d == null && question != null && !s.gameOver) {
+            GameQuestion(c, question, accent, ink, { confirm = null }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+        } else if (d == null && c.startChooser() == slot && !s.gameOver) {
             StartChoiceSheet(accent, ink, { c.pickStart(true) }, { c.pickStart(false) }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
         }
-        if (c.drew == slot) HalfToast("No point · draw a card instead", Modifier.align(Alignment.TopCenter).padding(top = 70.dp))
+    }
+}
+
+/** The question your half's Won, Lost or Reset opened. */
+private enum class GameConfirm { Won, Lost, Reset }
+
+/** Won, Lost and Reset ask first: a slip must not end or wipe the game. */
+@Composable
+private fun GameQuestion(c: ScoreController, kind: GameConfirm, accent: Color, ink: Color, onClose: () -> Unit, modifier: Modifier) {
+    val mine = c.state.players[YOU].score
+    val theirs = c.state.players[OPPONENT].score
+    when (kind) {
+        GameConfirm.Won -> HalfQuestion("You won?", "You win $mine–$theirs.", "I won", "Cancel", accent, ink, { onClose(); c.end(YOU) }, onClose, modifier)
+        GameConfirm.Lost -> HalfQuestion(
+            "You lost?", "${c.shortName(OPPONENT)} wins $theirs–$mine.", "I lost", "Cancel", accent, ink, { onClose(); c.end(OPPONENT) }, onClose, modifier,
+        )
+        GameConfirm.Reset -> HalfQuestion(
+            "Reset score?", "Both scores and XP go back to 0, and Undo brings them back.", "Reset", "Cancel", RiftColors.Danger, Color.Black,
+            { onClose(); c.restart() }, onClose, modifier,
+        )
     }
 }
 
@@ -215,7 +250,7 @@ private fun BoxScope.FourPlayers(c: ScoreController, swatches: List<Swatch>, are
                             } else {
                                 TopLine(c.legend(slot), sw.color, sw.ink, s.starter == slot, s.players[slot].xp, { c.xp(slot, it) })
                                 Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { cues[slot]++ } }, contentAlignment = Alignment.Center) {
-                                    ScoreNumber(s.players[slot].score, sw.color, won = false, label = s.players[slot].score.let { n -> "${haves(c.legend(slot))} $n ${if (n == 1) "point" else "points"}" }, showTarget = false, sizeDp = 112f)
+                                    ScoreNumber(s.players[slot].score, sw.color, won = false, label = s.players[slot].score.let { n -> "${haves(c.legend(slot))} $n ${if (n == 1) "point" else "points"}" }, sizeDp = 112f)
                                 }
                                 ActionGrid(sw.color, sw.ink, { c.score(slot, PointKind.Conquer) }, { c.score(slot, PointKind.Hold) }, { c.score(slot, PointKind.Effect) }, { c.fix(slot) }, cue = cues[slot])
                             }
