@@ -395,6 +395,15 @@ score?"); the opponent's half has none. Next game always shows in your half. The
 players keep Reset Score there (`GameDialog`). XP is twice the size (display face 24sp, buttons 34dp) and turns gold
 with a glow once it is above 0.
 
+Scoreboard, round 11 (2026-11-10, iOS the same): XP's label and number grew again (11sp, 30sp). A legend's shade behind
+the number ended at the middle instead of the line, so a strip of the other field turned dark when the line moved into
+the half; `Half` clips it at the line now (`cut`, read while drawing). Every lit button (action pills, XP) swells a
+little on a tap and settles (`LitPress`), like iOS's Liquid Glass. The questions and the start question sink away when
+answered (`AnimatedVisibility`, `SheetExit`). Who starts the next game is asked in your half also when the opponent
+lost ("Who goes first? Darius lost the last game and chooses who starts this one."). The board names your deck's
+legend by the card feed's current name (`CardStore.index` by card id): decks keep the name they were saved with, and
+Nasus's legend was saved as "Curator of the Sands", so no champion and no picture.
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor

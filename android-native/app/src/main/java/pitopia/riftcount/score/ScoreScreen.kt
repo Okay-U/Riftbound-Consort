@@ -1,10 +1,14 @@
 package pitopia.riftcount.score
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -34,6 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
@@ -104,18 +110,19 @@ private fun BoxScope.Duel(c: ScoreController, swatches: List<Swatch>, area: Dp, 
             .background(lineColor),
     )
     Column(Modifier.fillMaxWidth().height(area)) {
-        Half(c, OPPONENT, board, Modifier.weight(1f).graphicsLayer { rotationZ = 180f }, art = art[OPPONENT] != null)
-        Half(c, YOU, board, Modifier.weight(1f), art = art[YOU] != null, extend = screen - area)
+        Half(c, OPPONENT, board, Modifier.weight(1f).graphicsLayer { rotationZ = 180f }, art = art[OPPONENT] != null, cut = { (center - line).coerceAtLeast(0.dp) })
+        Half(c, YOU, board, Modifier.weight(1f), art = art[YOU] != null, extend = screen - area, cut = { (line - center).coerceAtLeast(0.dp) })
     }
     Seam(c, match, Modifier.align(Alignment.TopCenter).offset(y = center - 27.dp).padding(horizontal = 10.dp))
 }
 
 /**
  * [art]: its legend's picture is behind it, so a shade behind the number and the mock's pills for art. [extend]: how
- * far its field runs on past its outer edge (under the tab bar), so the shade does too.
+ * far its field runs on past its outer edge (under the tab bar), so the shade does too. [cut]: how far the other field
+ * reaches into this half from the middle, where the shade stops at the line (read while drawing, so it follows the line).
  */
 @Composable
-private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier: Modifier, art: Boolean = false, extend: Dp = 0.dp) {
+private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier: Modifier, art: Boolean = false, extend: Dp = 0.dp, cut: () -> Dp = { 0.dp }) {
     val s = c.state
     val d = c.duel
     val accent = swatches[slot].color
@@ -124,10 +131,16 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
     val alpha by animateFloatAsState(if (dim) 0.32f else 1f, tween(900, easing = RiftEase), label = "dim")
     // A tap on the score asks the action pills to light up.
     var cue by remember { mutableIntStateOf(0) }
-    var confirm by remember { mutableStateOf<GameConfirm?>(null) }
-    BackHandler(enabled = confirm != null) { confirm = null }
+    // The question your Won, Lost or Reset opened; it stays set while the sheet sinks away.
+    var confirm by remember { mutableStateOf(GameConfirm.Won) }
+    var confirming by remember { mutableStateOf(false) }
+    BackHandler(enabled = confirming) { confirming = false }
     val shade by animateFloatAsState(if (art) 1f else 0f, tween(600), label = "shade")
-    Box(modifier.fillMaxWidth().drawBehind { if (shade > 0f) legendShade(shade, extend.toPx()) }) {
+    Box(
+        modifier.fillMaxWidth().drawBehind {
+            if (shade > 0f) clipRect(top = cut().toPx(), bottom = size.height + extend.toPx()) { legendShade(shade, extend.toPx()) }
+        },
+    ) {
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 18.dp).graphicsLayer { this.alpha = alpha }) {
             if (d != null) {
                 DuelSide(c, d, slot, accent, ink, Modifier.fillMaxSize())
@@ -143,8 +156,8 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
                     if (slot == YOU && !s.gameOver) {
                         GameActions(
                             accent, lit = n >= TARGET, art = art,
-                            onWon = { confirm = GameConfirm.Won }, onLost = { confirm = GameConfirm.Lost },
-                            onReset = { if (s.players.any { it.score > 0 || it.xp > 0 }) confirm = GameConfirm.Reset },
+                            onWon = { confirm = GameConfirm.Won; confirming = true }, onLost = { confirm = GameConfirm.Lost; confirming = true },
+                            onReset = { if (s.players.any { it.score > 0 || it.xp > 0 }) { confirm = GameConfirm.Reset; confirming = true } },
                             modifier = Modifier.align(Alignment.CenterEnd),
                         )
                     }
@@ -165,21 +178,31 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
                 NextGameButton("Next game", accent, ink, c::nextGame)
             }
         }
-        val question = confirm
-        if (d == null && question != null && !s.gameOver) {
-            GameQuestion(c, question, accent, ink, { confirm = null }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
-        } else if (d == null && c.startChooser() == slot && !s.gameOver) {
-            StartChoiceSheet(accent, ink, { c.pickStart(true) }, { c.pickStart(false) }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+        val asking = d == null && confirming && !s.gameOver
+        // Who starts is asked in your half whoever lost: the phone's owner taps it (Okay, 2026-11-10).
+        val chooser = c.startChooser()
+        var lastChooser by remember { mutableIntStateOf(YOU) }
+        LaunchedEffect(chooser) { if (chooser >= 0) lastChooser = chooser }
+        val loser = if (chooser >= 0) chooser else lastChooser
+        val sheet = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+        AnimatedVisibility(asking, sheet, enter = EnterTransition.None, exit = SheetExit) {
+            GameQuestion(c, confirm, accent, ink, { confirming = false })
+        }
+        AnimatedVisibility(d == null && slot == YOU && chooser >= 0 && !s.gameOver && !asking, sheet, enter = EnterTransition.None, exit = SheetExit) {
+            StartChoiceSheet(if (loser == YOU) null else c.shortName(OPPONENT), accent, ink, { c.pickStart(true) }, { c.pickStart(false) })
         }
     }
 }
+
+/** An answered question sinks away the way it rose. */
+private val SheetExit = fadeOut(tween(300, easing = RiftEase)) + slideOutVertically(tween(300, easing = RiftEase)) { it / 6 }
 
 /** The question your half's Won, Lost or Reset opened. */
 private enum class GameConfirm { Won, Lost, Reset }
 
 /** Won, Lost and Reset ask first: a slip must not end or wipe the game. */
 @Composable
-private fun GameQuestion(c: ScoreController, kind: GameConfirm, accent: Color, ink: Color, onClose: () -> Unit, modifier: Modifier) {
+private fun GameQuestion(c: ScoreController, kind: GameConfirm, accent: Color, ink: Color, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val mine = c.state.players[YOU].score
     val theirs = c.state.players[OPPONENT].score
     when (kind) {
