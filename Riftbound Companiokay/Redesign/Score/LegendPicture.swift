@@ -57,31 +57,39 @@ struct LegendPicture: View {
 }
 
 /// Behind an art half's number: the mock's dark radial shade (an ellipse 75 % of the width and half the height
-/// across), so the score reads on any picture.
+/// across, 46 % into the half from the middle), so the score reads on any picture. Fixed to the screen like the
+/// picture and cut at the line like it: the shade covers its whole field, and where the field runs on (past the
+/// middle, under the status bar or the tab bar) so does the ellipse's 35 % rim, with no edge.
 struct LegendShade: View {
-    /// How far the half's colours run on past its outer edge (under the status bar or the tab bar): the shade's
-    /// rim runs on with them, or its edge shows as a stripe.
-    var extend: CGFloat = 0
+    /// The far half's: above the line.
+    let turned: Bool
+    /// The board's middle and the line, from the top of the screen.
+    let middle: CGFloat
+    let line: CGFloat
+    /// A half's height.
+    let half: CGFloat
+    let screen: CGSize
+
+    /// The gradient's frame is this many times the ellipse's box, so the rim reaches every edge of the screen.
+    private static let room: CGFloat = 4
 
     var body: some View {
-        GeometryReader { geo in
-            let half = geo.size.height - extend
-            // The ellipse's frame keeps its shape and is 8 % larger, so it covers the whole half.
-            EllipticalGradient(
-                stops: [
-                    .init(color: .black.opacity(0.55), location: 0),
-                    .init(color: .black.opacity(0.12), location: 0.72),
-                    .init(color: .black.opacity(0.35), location: 1),
-                ],
-                center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5 / 1.08
-            )
-            .frame(width: geo.size.width * 1.5 * 1.08, height: half * 1.08)
-            .position(x: geo.size.width / 2, y: half * 0.46)
-            Color.black.opacity(0.35)
-                .frame(width: geo.size.width, height: extend)
-                .position(x: geo.size.width / 2, y: half + extend / 2)
+        EllipticalGradient(
+            stops: [
+                .init(color: .black.opacity(0.55), location: 0),
+                .init(color: .black.opacity(0.12), location: 0.72),
+                .init(color: .black.opacity(0.35), location: 1),
+            ],
+            center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5 / Self.room
+        )
+        .frame(width: screen.width * 1.5 * Self.room, height: half * Self.room)
+        .position(x: screen.width / 2, y: turned ? middle - half * 0.46 : middle + half * 0.46)
+        .frame(width: screen.width, height: screen.height)
+        .mask(alignment: .top) {
+            Rectangle()
+                .frame(height: max(0, turned ? line : screen.height - line))
+                .offset(y: turned ? 0 : line)
         }
-        .clipped()
         .allowsHitTesting(false)
         .transition(.opacity)
     }

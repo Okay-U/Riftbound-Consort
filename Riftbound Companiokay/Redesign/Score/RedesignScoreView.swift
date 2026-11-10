@@ -154,16 +154,16 @@ private struct DuelBoard: View {
         }()
         ZStack(alignment: .top) {
             TerritoryFields(
-                line: line + insets.top, middle: center + insets.top,
+                line: line + insets.top, middle: center + insets.top, half: center,
                 seats: seats, pictures: art,
                 lineColor: leader < 0 ? .white.opacity(0.7) : colors[leader]
             )
             .ignoresSafeArea()
             VStack(spacing: 0) {
                 // Turned, the far half's bottom edge is the screen's top.
-                Half(c: c, slot: Seat.opponent, colors: colors, art: art[Seat.opponent] != nil, extend: insets.top, cut: max(0, center - line))
+                Half(c: c, slot: Seat.opponent, colors: colors, art: art[Seat.opponent] != nil)
                     .rotationEffect(.degrees(180))
-                Half(c: c, slot: Seat.you, colors: colors, art: art[Seat.you] != nil, extend: insets.bottom, cut: max(0, line - center))
+                Half(c: c, slot: Seat.you, colors: colors, art: art[Seat.you] != nil)
             }
             .frame(height: area)
             Seam(c: c, match: match, checking: checking, onCheck: onCheck, onOpenEvent: onOpenEvent, onReport: onReport)
@@ -199,11 +199,14 @@ private struct DuelBoard: View {
 }
 
 /// The two fields and the glowing boundary; each field is one screen tall and only moves. A half with its
-/// legend's picture (Legend art) shows it under its colour at 22 %, cut at the line; the line's glow hides the cut.
+/// legend's picture (Legend art) shows it under its colour at 22 % with the shade that keeps its number readable,
+/// both cut at the line; the line's glow hides the cut.
 private struct TerritoryFields: View {
     /// From the top of the screen.
     let line: CGFloat
     let middle: CGFloat
+    /// A half's height.
+    let half: CGFloat
     let seats: [Color]
     let pictures: [UIImage?]
     let lineColor: Color
@@ -216,6 +219,13 @@ private struct TerritoryFields: View {
                 LegendPicture(image: pictures[Seat.you], turned: false, middle: middle, line: line, screen: geo.size)
                 Rectangle().fill(field(Seat.opponent)).frame(height: height).offset(y: line - height)
                 Rectangle().fill(field(Seat.you)).frame(height: height).offset(y: line)
+                // On the fields, not on the halves: a shade runs on with its field past the middle (Okay, 2026-11-10).
+                if pictures[Seat.opponent] != nil {
+                    LegendShade(turned: true, middle: middle, line: line, half: half, screen: geo.size)
+                }
+                if pictures[Seat.you] != nil {
+                    LegendShade(turned: false, middle: middle, line: line, half: half, screen: geo.size)
+                }
                 Rectangle().fill(lineColor).frame(height: 10).blur(radius: 12).offset(y: line - 5)
                 Rectangle().fill(lineColor).frame(height: 2).offset(y: line - 1)
             }
@@ -233,12 +243,8 @@ private struct Half: View {
     @ObservedObject var c: ScoreController
     let slot: Int
     let colors: [Color]
-    /// Its legend's picture is behind it: a shade behind the number and the mock's pills for art.
+    /// Its legend's picture is behind it: the number's drop shadow and the mock's pills for art.
     var art = false
-    /// How far its field runs on past its outer edge, so the shade does too.
-    var extend: CGFloat = 0
-    /// How far the other field reaches into this half from the middle: the shade stops at the line there.
-    var cut: CGFloat = 0
     /// A tap on the score asks the action pills to light up.
     @State private var cue = 0
     @State private var confirm: GameConfirm?
@@ -319,14 +325,6 @@ private struct Half: View {
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            if art {
-                LegendShade(extend: extend)
-                    .padding(.bottom, -extend)
-                    .mask(alignment: .top) { Rectangle().padding(.top, cut) }
-                    .animation(.rift(1.1), value: cut)
-            }
-        }
     }
 
     @ViewBuilder private func bottomRow(_ s: ScoreState, accent: Color) -> some View {

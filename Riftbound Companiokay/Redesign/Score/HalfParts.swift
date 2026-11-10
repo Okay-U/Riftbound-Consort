@@ -32,11 +32,7 @@ struct TopLine: View {
             }
             .layoutPriority(-1)
             Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                XpButton(text: "−", label: "Spend one XP", enabled: shown, accent: accent) { onXp(-1) }
-                XpCount(xp: xp)
-                XpButton(text: "+", label: "Gain one XP", enabled: shown, accent: accent) { onXp(1) }
-            }
+            XpPill(xp: xp, accent: accent, enabled: shown, onXp: onXp)
         }
         // Fades out once the game is decided, like the mock's `.ended .topline`.
         .opacity(shown ? 1 : 0)
@@ -59,47 +55,71 @@ struct TopLine: View {
     }
 }
 
-/// XP in the display face, gold and glowing once there is any (Okay, 2026-11-10: it was too small to see).
-private struct XpCount: View {
+/// XP as one outlined pill: spend, the count, gain (Okay, 2026-11-10: round buttons beside a stacked count sat off
+/// its middle). The count is in the display face, gold and glowing once there is any.
+private struct XpPill: View {
     let xp: Int
+    let accent: Color
+    let enabled: Bool
+    let onXp: (Int) -> Void
+    static let height: CGFloat = 38
     private static let gold = Color(hex: "FFD15C")
 
     var body: some View {
         let on = xp > 0
-        VStack(spacing: 0) {
-            Text("XP")
-                .caps(11, tracking: 0.16, weight: .bold)
-                .foregroundStyle(on ? Self.gold.opacity(0.9) : .white.opacity(0.7))
-            Text("\(xp)")
-                .font(RiftFont.display(30))
-                .monospacedDigit()
-                .foregroundStyle(on ? Self.gold : .white)
-                .shadow(color: Self.gold.opacity(on ? 0.75 : 0), radius: 5)
-                .shadow(color: Self.gold.opacity(on ? 0.4 : 0), radius: 12)
+        HStack(spacing: 0) {
+            XpStep(text: "−", label: "Spend one XP", edge: .leading, enabled: enabled, accent: accent) { onXp(-1) }
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("\(xp)")
+                    .font(RiftFont.display(30))
+                    .monospacedDigit()
+                    .foregroundStyle(on ? Self.gold : .white)
+                    .shadow(color: Self.gold.opacity(on ? 0.75 : 0), radius: 5)
+                    .shadow(color: Self.gold.opacity(on ? 0.4 : 0), radius: 12)
+                Text("XP")
+                    .caps(11, tracking: 0.16, weight: .bold)
+                    .foregroundStyle(on ? Self.gold.opacity(0.9) : .white.opacity(0.7))
+            }
+            .padding(.horizontal, 8)
+            .frame(minWidth: 50)
+            .overlay(alignment: .leading) { divider }
+            .overlay(alignment: .trailing) { divider }
+            .animation(.easeInOut(duration: 0.3), value: on)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(xp) XP")
+            XpStep(text: "+", label: "Gain one XP", edge: .trailing, enabled: enabled, accent: accent) { onXp(1) }
         }
-        .frame(minWidth: 34)
-        .animation(.easeInOut(duration: 0.3), value: on)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(xp) XP")
+        .frame(height: Self.height)
+        .background(Color.black.opacity(0.35), in: Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.24), lineWidth: 1))
     }
+
+    private var divider: some View { Rectangle().fill(.white.opacity(0.14)).frame(width: 1, height: 16) }
 }
 
-private struct XpButton: View {
+/// One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its end.
+private struct XpStep: View {
     let text: String
     let label: String
+    let edge: HorizontalEdge
     let enabled: Bool
     let accent: Color
     let action: () -> Void
 
     var body: some View {
-        LitButton(accessibility: label, enabled: enabled, action: action) { lit in
+        // Round on the pill's outer side only.
+        let r = XpPill.height / 2
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: edge == .leading ? r : 0, bottomLeadingRadius: edge == .leading ? r : 0,
+            bottomTrailingRadius: edge == .trailing ? r : 0, topTrailingRadius: edge == .trailing ? r : 0
+        )
+        LitButton(accessibility: label, enabled: enabled, pressedScale: 1, action: action) { lit in
             Text(text)
                 .font(RiftFont.text(18, .semibold))
                 .foregroundStyle(Color.white.mix(with: accent.ink, by: lit))
-                .frame(width: 34, height: 34)
-                .background(Color.black.opacity(0.35).mix(with: accent, by: 0.9 * lit), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.24).mix(with: accent, by: lit), lineWidth: 1))
-                .contentShape(Circle())
+                .frame(width: 34, height: XpPill.height)
+                .background(accent.opacity(0.9 * lit), in: shape)
+                .contentShape(shape)
         }
     }
 }

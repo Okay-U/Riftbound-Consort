@@ -338,5 +338,16 @@ Mocked on the canvas "Scoreboard ohne 8er-Stopp" (direction 2, clickable), then 
 6. The board names your deck's legend by the card feed's current name (looked up by card id): decks keep the name
    they were saved with, and Nasus's legend was saved as "Curator of the Sands", so no champion and no picture.
 
+## Feedback round 9 (Okay, 2026-11-10, both platforms)
+
+1. XP is one outlined pill (38pt): spend, the count, gain. The count sits in a wider middle with hairlines to the
+   ends, number and "XP" side by side on one baseline; the round buttons beside a stacked count sat off its middle.
+   An end lights in the half's colour while pressed and keeps its size, so the light fills that end of the pill.
+2. With Legend art the line still looked stuck in the middle: the shade sat on the half, so where your field ran past
+   the middle it had none and its edge showed at the middle, and round 8's cut also clipped the shade's run under the
+   status bar and the tab bar (a stripe at both). The shades now lie on the fields like the pictures (under the line,
+   over the field colour), each anchored behind its half's number and cut at the line; past the middle and under the
+   bars the ellipse's 35 % rim runs on without an edge.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.
