@@ -20,9 +20,7 @@ final class ScoreController: ObservableObject {
     @Published private(set) var state: ScoreState
     @Published private(set) var firstRoll: FirstRoll?
     @Published private(set) var toast: BoardToast?
-    /// The half that declined the conquering 8th point: it shows "draw a card" for a moment.
-    @Published private(set) var drew = -1
-    /// The seam's game menu: won, lost or restart.
+    /// Four players' Reset in the seam; two players reset, win or lose in your half.
     @Published var gameMenu = false
 
     @Published private(set) var deckId: String
@@ -35,7 +33,6 @@ final class ScoreController: ObservableObject {
     private weak var games: GameRecordStore?
     private weak var decks: DecklistStore?
     private var tumbles: [Task<Void, Never>] = []
-    private var drewTask: Task<Void, Never>?
     private let defaults = UserDefaults.standard
 
     private static let stateKey = "redesign.scoreboard"
@@ -109,19 +106,6 @@ final class ScoreController: ObservableObject {
         pickTurnOrder(starter == Seat.you ? "first" : "second")
         apply(state.withStarter(starter, at: Date()), .success)
         show(startsText(starter))
-    }
-
-    func finalPoint(_ scoreIt: Bool) {
-        let slot = state.asking
-        apply(state.confirmFinalPoint(scoreIt, at: Date()), .tick)
-        guard !scoreIt, slot >= 0 else { return }
-        drew = slot
-        drewTask?.cancel()
-        drewTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(2400))
-            guard !Task.isCancelled else { return }
-            self?.drew = -1
-        }
     }
 
     func openGameMenu() {

@@ -41,21 +41,15 @@ do {
     check(s.history.count == 2, "the no-op fix on 0 pushed nothing")
 }
 
-// The eighth point by conquering is asked for, hold wins directly.
+// No stop at 8: points count on (2v2 plays to 11), the last one by conquering too, and nothing is asked.
 do {
-    let atSeven = ScoreState().points(Seat.you, 7)
-    let asked = atSeven.score(Seat.you, .conquer, at: t0)
-    check(asked.asking == Seat.you && asked.players[Seat.you].score == 7, "asked")
-    let declined = asked.confirmFinalPoint(false, at: t0)
-    check(declined.asking == -1 && declined.players[Seat.you].score == 7, "declined")
-    let won = asked.confirmFinalPoint(true, at: t0)
-    check(won.winner == Seat.you, "won")
-    check(atSeven.score(Seat.you, .hold, at: t0).winner == Seat.you, "hold wins")
+    let s = ScoreState().points(Seat.you, 7).score(Seat.you, .conquer, at: t0).points(Seat.you, 3)
+    check(s.players[Seat.you].score == 11 && !s.gameOver, "counts on past 8")
 }
 
 // A won game blocks points and undo until the next game.
 do {
-    let won = ScoreState().points(Seat.opponent, 3).points(Seat.you, 8)
+    let won = ScoreState().points(Seat.opponent, 3).points(Seat.you, 8).end(winner: Seat.you)
     check(won.gameOver && !won.canUndo, "blocked")
     check(won == won.score(Seat.opponent, .hold, at: t0) && won == won.undo() && won == won.restart(), "no-ops")
     let next = won.nextGame(at: t0)
@@ -71,15 +65,13 @@ do {
     check(playing.end(winner: Seat.opponent).winner == Seat.opponent, "lost by hand")
     check(conceded.end(winner: Seat.opponent) == conceded, "decided once")
     check(conceded.nextGame(at: t0).chooser == Seat.opponent, "the loser picks next")
-    let asked = ScoreState().points(Seat.you, 7).score(Seat.you, .conquer, at: t0)
-    check(asked.end(winner: Seat.you).asking == -1, "the open question closes")
     check(ScoreState().withPlayerCount(4).end(winner: 2) == ScoreState().withPlayerCount(4), "four players")
     check(playing.end(winner: 5) == playing, "no such seat")
 }
 
 // The last game's loser picks who starts the next one, asked right after the game only.
 do {
-    let next = ScoreState().points(Seat.opponent, 8).nextGame(at: t0)
+    let next = ScoreState().points(Seat.opponent, 8).end(winner: Seat.opponent).nextGame(at: t0)
     check(next.chooser == Seat.you, "loser picks")
     check(next.withStarter(Seat.opponent, at: t0).chooser == -1, "picked")
     check(next.points(Seat.opponent, 1).chooser == -1, "playing on closes the question")
@@ -109,17 +101,17 @@ do {
     check(undone.players[Seat.you].score == 5 && undone.players[Seat.opponent].xp == 3, "undo restart")
 }
 
-// Four players have no target and no conquer question.
+// Four players count on as well.
 do {
     let s = ScoreState().withPlayerCount(4).points(2, 9, .conquer)
-    check(s.players[2].score == 9 && s.winner == -1 && s.asking == -1, "four players")
+    check(s.players[2].score == 9 && s.winner == -1, "four players")
 }
 
 // The clock starts on the first point and times each game.
 do {
     let first = ScoreState().score(Seat.you, .hold, at: t0)
     check(first.clock.isRunning, "clock starts")
-    let won = first.points(Seat.you, 7, at: at(190))
+    let won = first.points(Seat.you, 7, at: at(190)).end(winner: Seat.you)
     check(won.gameSeconds(at: at(190)) == 190, "game seconds")
     let next = won.nextGame(at: at(600))
     check(next.clock.isRunning, "clock runs on")
@@ -137,7 +129,7 @@ do {
 
 // The saved board reads back as it was.
 do {
-    let s = ScoreState().points(Seat.you, 8, at: at(30)).nextGame(at: at(40)).points(Seat.opponent, 2, .conquer, at: at(50)).xp(Seat.you, 2)
+    let s = ScoreState().points(Seat.you, 8, at: at(30)).end(winner: Seat.you).nextGame(at: at(40)).points(Seat.opponent, 2, .conquer, at: at(50)).xp(Seat.you, 2)
     let back = try JSONDecoder().decode(ScoreState.self, from: JSONEncoder().encode(s))
     check(back == s, "JSON round trip")
 }

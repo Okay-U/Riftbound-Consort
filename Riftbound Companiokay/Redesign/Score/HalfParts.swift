@@ -32,12 +32,9 @@ struct TopLine: View {
             }
             .layoutPriority(-1)
             Spacer(minLength: 0)
-            HStack(spacing: 5) {
-                Text("XP \(xp)")
-                    .font(RiftFont.text(12, .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.84))
+            HStack(spacing: 4) {
                 XpButton(text: "−", label: "Spend one XP", enabled: shown, accent: accent) { onXp(-1) }
+                XpCount(xp: xp)
                 XpButton(text: "+", label: "Gain one XP", enabled: shown, accent: accent) { onXp(1) }
             }
         }
@@ -62,6 +59,31 @@ struct TopLine: View {
     }
 }
 
+/// XP in the display face, gold and glowing once there is any (Okay, 2026-11-10: it was too small to see).
+private struct XpCount: View {
+    let xp: Int
+    private static let gold = Color(hex: "FFD15C")
+
+    var body: some View {
+        let on = xp > 0
+        VStack(spacing: 0) {
+            Text("XP")
+                .caps(9, tracking: 0.16, weight: .bold)
+                .foregroundStyle(on ? Self.gold.opacity(0.9) : .white.opacity(0.7))
+            Text("\(xp)")
+                .font(RiftFont.display(24))
+                .monospacedDigit()
+                .foregroundStyle(on ? Self.gold : .white)
+                .shadow(color: Self.gold.opacity(on ? 0.75 : 0), radius: 5)
+                .shadow(color: Self.gold.opacity(on ? 0.4 : 0), radius: 12)
+        }
+        .frame(minWidth: 30)
+        .animation(.easeInOut(duration: 0.3), value: on)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(xp) XP")
+    }
+}
+
 private struct XpButton: View {
     let text: String
     let label: String
@@ -72,9 +94,9 @@ private struct XpButton: View {
     var body: some View {
         LitButton(accessibility: label, enabled: enabled, action: action) { lit in
             Text(text)
-                .font(RiftFont.text(15, .semibold))
+                .font(RiftFont.text(18, .semibold))
                 .foregroundStyle(Color.white.mix(with: accent.ink, by: lit))
-                .frame(width: 30, height: 30)
+                .frame(width: 34, height: 34)
                 .background(Color.black.opacity(0.35).mix(with: accent, by: 0.9 * lit), in: Circle())
                 .overlay(Circle().stroke(Color.white.opacity(0.24).mix(with: accent, by: lit), lineWidth: 1))
                 .contentShape(Circle())
@@ -250,7 +272,48 @@ struct ResultText: View {
     }
 }
 
-/// A question that waits on a half: the conquering 8th point, or who starts after a lost game.
+/// Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game,
+/// Reset zeroes it (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won takes the seat's colour from 8.
+struct GameActions: View {
+    let accent: Color
+    let lit: Bool
+    /// Over Legend art the words get a dark shade to stay readable.
+    let art: Bool
+    let onWon: () -> Void
+    let onLost: () -> Void
+    let onReset: () -> Void
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            item("WON", label: "I won", color: lit ? accent : .white.opacity(0.85), weight: lit ? .bold : .semibold, action: onWon)
+            rule
+            item("LOST", label: "I lost", color: .white.opacity(0.85), weight: .semibold, action: onLost)
+            rule
+            item("RESET", label: "Reset score", color: RiftColor.danger, weight: .semibold, action: onReset)
+        }
+        .shadow(color: .black.opacity(art ? 0.85 : 0), radius: 4, y: 1)
+        .animation(.easeInOut(duration: 0.3), value: lit)
+    }
+
+    private var rule: some View {
+        Rectangle().fill(.white.opacity(0.3)).frame(width: 26, height: 1)
+    }
+
+    private func item(_ title: String, label: String, color: Color, weight: Font.Weight, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .caps(13, tracking: 0.14, weight: weight)
+                .foregroundStyle(color)
+                .frame(height: 40)
+                .padding(.leading, 16)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale(scale: 0.96))
+        .accessibilityLabel(label)
+    }
+}
+
+/// A question that waits on a half: your Won, Lost or Reset, or who starts after a lost game.
 struct HalfQuestion: View {
     let title: String
     let text: String
@@ -282,11 +345,19 @@ struct HalfQuestion: View {
         .rise()
     }
 
-    static func finalPoint(accent: Color, onYes: @escaping () -> Void, onNo: @escaping () -> Void) -> HalfQuestion {
+    /// Won, Lost and Reset ask first: a slip must not end or wipe the game.
+    static func won(score: String, accent: Color, onYes: @escaping () -> Void, onNo: @escaping () -> Void) -> HalfQuestion {
+        HalfQuestion(title: "You won?", text: "You win \(score).", yes: "I won", no: "Cancel", accent: accent, onYes: onYes, onNo: onNo)
+    }
+
+    static func lost(winner: String, score: String, accent: Color, onYes: @escaping () -> Void, onNo: @escaping () -> Void) -> HalfQuestion {
+        HalfQuestion(title: "You lost?", text: "\(winner) wins \(score).", yes: "I lost", no: "Cancel", accent: accent, onYes: onYes, onNo: onNo)
+    }
+
+    static func reset(onYes: @escaping () -> Void, onNo: @escaping () -> Void) -> HalfQuestion {
         HalfQuestion(
-            title: "Final point by conquering",
-            text: "It only counts if you already scored every other battlefield this turn. Otherwise you draw a card instead.",
-            yes: "Yes, score it", no: "No, draw a card", accent: accent, onYes: onYes, onNo: onNo
+            title: "Reset score?", text: "Both scores and XP go back to 0, and Undo brings them back.",
+            yes: "Reset", no: "Cancel", accent: RiftColor.danger, onYes: onYes, onNo: onNo
         )
     }
 

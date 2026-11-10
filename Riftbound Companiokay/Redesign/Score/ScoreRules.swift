@@ -3,8 +3,9 @@
 //  Riftbound Companiokay
 //
 //  The redesign's scoreboard rules, ported from the Android app (`ScoreRules.kt`, docs/IOS_REDESIGN.md).
-//  Immutable: every action returns a new state. A duel ends at 8 and its 8th point by conquering is
-//  asked for; undo of 50 steps including XP; a score never below 0, unchanged scores are not recorded.
+//  Immutable: every action returns a new state. Scores count on past 8 (2v2 plays to 11) and a game ends by
+//  hand, Won or Lost (Okay, 2026-11-10); undo of 50 steps including XP; a score never below 0, unchanged
+//  scores are not recorded.
 //  Every game stands alone, also at a PlayRiftbound event (the seam's Report sends the match; Okay,
 //  2026-10-26). Checked by tools/check-scoreboard/run.sh.
 //
@@ -41,7 +42,7 @@ struct ScoreSnapshot: Codable, Equatable {
 }
 
 struct ScoreState: Codable, Equatable {
-    /// Points to win a game in a duel.
+    /// A duel's victory score: from here the number glows. The game still ends by hand.
     static let target = 8
     /// How long after a game its loser is asked who starts the next one; later the question is stale.
     static let startChoiceWindow: TimeInterval = 10 * 60
@@ -52,7 +53,6 @@ struct ScoreState: Codable, Equatable {
     var events: [ScoreEvent] = []
     var history: [ScoreSnapshot] = []
     var winner = -1
-    var asking = -1
     var starter = -1
     var clock = MatchClock()
     var lastGameEndSeconds = 0
@@ -72,21 +72,9 @@ struct ScoreState: Codable, Equatable {
         return chooser
     }
 
-    /// Conquer, Hold or a card effect for `slot`; the 8th point by conquering waits for `confirmFinalPoint`.
+    /// Conquer, Hold or a card effect for `slot`: a point, also the last one (the players agreed on it).
     func score(_ slot: Int, _ kind: PointKind, at now: Date) -> ScoreState {
-        if gameOver { return self }
-        if isDuel && kind == .conquer && players[slot].score == Self.target - 1 {
-            var next = self
-            next.asking = slot
-            return next
-        }
-        return commit(slot, delta: 1, type: kind.eventType, at: now)
-    }
-
-    func confirmFinalPoint(_ scoreIt: Bool, at now: Date) -> ScoreState {
-        var cleared = self
-        cleared.asking = -1
-        return scoreIt && asking >= 0 ? cleared.commit(asking, delta: 1, type: .conquer, at: now) : cleared
+        commit(slot, delta: 1, type: kind.eventType, at: now)
     }
 
     /// "Fix": take a point back by hand.
@@ -94,13 +82,11 @@ struct ScoreState: Codable, Equatable {
         commit(slot, delta: -1, type: .manual, at: now)
     }
 
-    /// Won or lost by hand (the seam's game menu): a concession, or the last points scored without the
-    /// board. The scores stay as they are.
+    /// Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are.
     func end(winner slot: Int) -> ScoreState {
         guard isDuel, !gameOver, players.indices.contains(slot) else { return self }
         var next = self
         next.winner = slot
-        next.asking = -1
         next.chooser = -1
         return next
     }
@@ -125,11 +111,9 @@ struct ScoreState: Codable, Equatable {
         next.players[slot].score = new
         next.events.append(ScoreEvent(elapsedSeconds: clockNow.elapsedSeconds(at: now), slot: slot, type: type, delta: new - old))
         next.history = pushed()
-        next.asking = -1
         next.chooser = -1
         next.clock = clockNow
         if fresh { next.lastGameEndSeconds = 0 }
-        if isDuel && new >= Self.target && !gameOver { next.winner = slot }
         return next
     }
 
@@ -150,7 +134,6 @@ struct ScoreState: Codable, Equatable {
         next.players = players.indices.map { SeatScore(score: last.scores[$0], xp: last.xps[$0]) }
         next.events = last.events
         next.history.removeLast()
-        next.asking = -1
         return next
     }
 
@@ -161,7 +144,6 @@ struct ScoreState: Codable, Equatable {
         next.players = freshSeats
         next.events = []
         next.history = pushed()
-        next.asking = -1
         return next
     }
 
@@ -173,7 +155,6 @@ struct ScoreState: Codable, Equatable {
         next.events = []
         next.history = []
         next.winner = -1
-        next.asking = -1
         next.starter = -1
         next.chooser = isDuel ? 1 - winner : -1
         next.chooserSince = now

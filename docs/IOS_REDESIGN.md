@@ -308,5 +308,20 @@ already closed it). The debug tools stay out of Release on both platforms.
      A new app: rebuilt for Android, a fraction of the size and faster, with a new look" with Scoreboard, Events and
      Cards and decks. Its button reads Continue.
 
+## Feedback round 7 (Okay, 2026-11-10, both platforms)
+
+Players use the duel board for 2v2 (a team score each, victory at 11), and the board ended every game at 8.
+Mocked on the canvas "Scoreboard ohne 8er-Stopp" (direction 2, clickable), then built:
+
+1. No stop at 8: scores count on, and from 8 the number glows in its seat's colour (in 2v2 too, which plays on
+   to 11). The final point by conquering is no longer asked about (the players agree before they tap), and
+   "OF 8" under the number is gone.
+2. A game ends by hand only. Your half (the phone's owner, at the bottom) has WON, LOST and RESET as plain words
+   right of the score, RESET in the warning red, each behind a question in the half ("You won?", "You lost?",
+   "Reset score?"). WON takes your colour from 8. The opponent's half has none. The seam keeps dice and undo;
+   four players keep Reset Score there.
+3. Next game always shows in your half, whoever won.
+4. XP is twice the size (display face 24pt, buttons 34pt) and turns gold with a glow once it is above 0.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

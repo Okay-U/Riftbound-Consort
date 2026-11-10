@@ -64,17 +64,12 @@ struct RedesignScoreView: View {
         }
         .background(page.ignoresSafeArea())
         .statusBarHidden()
-        .confirmationDialog(c.state.isDuel ? "Reset the score or end the game?" : "Reset the score?", isPresented: $c.gameMenu, titleVisibility: .visible) {
+        // Four players' seam Reset; two players reset, win or lose in your half.
+        .confirmationDialog("Reset the score?", isPresented: $c.gameMenu, titleVisibility: .visible) {
             Button("Reset score", role: .destructive) { c.restart() }
-            if c.state.isDuel {
-                Button("I won") { c.end(winner: Seat.you) }
-                Button("I lost") { c.end(winner: Seat.opponent) }
-            }
             Button("Keep playing", role: .cancel) {}
         } message: {
-            Text(c.state.isDuel
-                 ? "Reset sets both scores and XP back to 0, and Undo brings them back. Won or lost ends the game as it stands, for a concession or points the board missed."
-                 : "All scores and XP go back to 0, and Undo brings them back.")
+            Text("All scores and XP go back to 0, and Undo brings them back.")
         }
         .alert("Open the event?", isPresented: $askingEvent) {
             Button("Stay here", role: .cancel) {}
@@ -118,6 +113,9 @@ struct RedesignScoreView: View {
 
 /// "You have", "Lee Sin has": the score labels VoiceOver reads.
 private func haves(_ name: String) -> String { name == "You" ? "You have" : "\(name) has" }
+
+/// The question your half's Won, Lost or Reset opened.
+private enum GameConfirm { case won, lost, reset }
 
 // MARK: - Two players
 
@@ -236,6 +234,7 @@ private struct Half: View {
     var extend: CGFloat = 0
     /// A tap on the score asks the action pills to light up.
     @State private var cue = 0
+    @State private var confirm: GameConfirm?
 
     var body: some View {
         let s = c.state
@@ -255,15 +254,26 @@ private struct Half: View {
                             onXp: { c.xp(slot, $0) }, shown: !s.gameOver, onName: { c.openSetup(slot) }
                         )
                         GeometryReader { box in
+                            let n = s.players[slot].score
                             ScoreNumber(
-                                value: s.players[slot].score, accent: accent, won: s.winner == slot,
-                                label: "\(haves(c.shortName(slot))) \(s.players[slot].score) of \(ScoreState.target) points",
+                                value: n, accent: accent, won: s.winner == slot,
+                                label: "\(haves(c.shortName(slot))) \(n) \(n == 1 ? "point" : "points")",
                                 size: max(40, min(188, box.size.height / 1.1, box.size.width / 1.38))
                             )
                             .frame(width: box.size.width, height: box.size.height)
                             .shadow(color: .black.opacity(art ? 0.6 : 0), radius: 17, y: 6)
                             .contentShape(Rectangle())
                             .onTapGesture { if !s.gameOver { cue += 1 } }
+                        }
+                        // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
+                        .overlay(alignment: .trailing) {
+                            if slot == Seat.you && !s.gameOver {
+                                GameActions(
+                                    accent: accent, lit: s.players[slot].score >= ScoreState.target, art: art,
+                                    onWon: { confirm = .won }, onLost: { confirm = .lost },
+                                    onReset: { if s.players.contains(where: { $0.score > 0 || $0.xp > 0 }) { confirm = .reset } }
+                                )
+                            }
                         }
                         bottomRow(s, accent: accent)
                     }
@@ -280,12 +290,16 @@ private struct Half: View {
             if roll == nil && s.winner == slot {
                 ResultText(title: "WIN", sub: "\(s.players[slot].score)–\(s.players[1 - slot].score)", accent: accent).padding(.top, 80)
             }
-            if c.drew == slot {
-                HalfToast(text: "No point · draw a card instead").padding(.top, 70)
+            // The phone's owner sits here, so Next game is theirs whoever won; outside the loser's dimming.
+            if roll == nil && s.gameOver && slot == Seat.you {
+                NextGameButton(text: "Next game", accent: accent) { c.nextGame() }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 18)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
             Group {
-                if roll == nil && s.asking == slot {
-                    HalfQuestion.finalPoint(accent: accent, onYes: { c.finalPoint(true) }, onNo: { c.finalPoint(false) })
+                if roll == nil, let confirm, !s.gameOver {
+                    question(confirm, s)
                 } else if roll == nil && c.startChooser == slot && !s.gameOver {
                     HalfQuestion.startChoice(accent: accent, onFirst: { c.pickStart(first: true) }, onSecond: { c.pickStart(first: false) })
                 }
@@ -304,10 +318,25 @@ private struct Half: View {
                 onConquer: { c.score(slot, .conquer) }, onHold: { c.score(slot, .hold) },
                 onEffect: { c.score(slot, .effect) }, onFix: { c.fix(slot) }
             )
-        } else if s.winner == slot {
-            NextGameButton(text: "Next game", accent: accent) { c.nextGame() }
         } else {
             Color.clear.frame(height: 54)
+        }
+    }
+
+    private func question(_ kind: GameConfirm, _ s: ScoreState) -> HalfQuestion {
+        let mine = s.players[Seat.you].score
+        let theirs = s.players[Seat.opponent].score
+        let accent = colors[Seat.you]
+        switch kind {
+        case .won:
+            return .won(score: "\(mine)–\(theirs)", accent: accent, onYes: { confirm = nil; c.end(winner: Seat.you) }, onNo: { confirm = nil })
+        case .lost:
+            return .lost(
+                winner: c.shortName(Seat.opponent), score: "\(theirs)–\(mine)", accent: accent,
+                onYes: { confirm = nil; c.end(winner: Seat.opponent) }, onNo: { confirm = nil }
+            )
+        case .reset:
+            return .reset(onYes: { confirm = nil; c.restart() }, onNo: { confirm = nil })
         }
     }
 }
@@ -412,7 +441,7 @@ private struct FourBoard: View {
                         ScoreNumber(
                             value: n, accent: accent, won: false,
                             label: "\(haves(c.legend(slot))) \(n) \(n == 1 ? "point" : "points")",
-                            showTarget: false, size: max(32, min(112, box.size.height / 1.1, box.size.width / 1.38))
+                            size: max(32, min(112, box.size.height / 1.1, box.size.width / 1.38))
                         )
                         .frame(width: box.size.width, height: box.size.height)
                         .contentShape(Rectangle())

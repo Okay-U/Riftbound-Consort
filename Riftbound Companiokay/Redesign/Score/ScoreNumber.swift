@@ -3,7 +3,8 @@
 //  Riftbound Companiokay
 //
 //  The big number of a half (the mock's "Flow"): the old value blurs up and away, the new one rises in and
-//  sharpens, a drop of colour spreads on every point. A won game lifts and shrinks it.
+//  sharpens, a drop of colour spreads on every point. From 8 it glows in its seat's colour (no stop there,
+//  2v2 plays to 11); a won game lifts and shrinks it.
 //
 
 import SwiftUI
@@ -13,7 +14,6 @@ struct ScoreNumber: View {
     let accent: Color
     let won: Bool
     let label: String
-    var showTarget = true
     var size: CGFloat = 188
 
     var body: some View {
@@ -27,14 +27,9 @@ struct ScoreNumber: View {
                 .transition(.scoreMorph(height: size))
         }
         .frame(width: size * 1.38, height: size * 1.04)
-        .overlay(alignment: .bottom) {
-            if showTarget {
-                Text("OF \(ScoreState.target)")
-                    .caps(12, tracking: 0.2, weight: .regular)
-                    .foregroundStyle(.white.opacity(0.74))
-                    .offset(y: 10)
-            }
-        }
+        .shadow(color: accent.opacity(lit ? 0.7 : 0), radius: 12)
+        .shadow(color: accent.opacity(lit ? 0.35 : 0), radius: 28)
+        .animation(.easeInOut(duration: 0.5), value: lit)
         .scaleEffect(won ? 0.68 : 1)
         .offset(y: won ? 60 : 0)
         .animation(.rift(1.1), value: won)
@@ -42,6 +37,8 @@ struct ScoreNumber: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
+
+    private var lit: Bool { value >= ScoreState.target }
 }
 
 /// The soft ring of colour behind the number on every point (not on the first show).
