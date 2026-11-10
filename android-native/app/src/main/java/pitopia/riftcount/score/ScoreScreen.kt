@@ -157,7 +157,7 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
                     // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
                     if (slot == YOU && !s.gameOver) {
                         GameActions(
-                            accent, lit = n >= TARGET, art = art,
+                            lit = n >= TARGET, art = art,
                             onWon = { confirm = GameConfirm.Won; confirming = true }, onLost = { confirm = GameConfirm.Lost; confirming = true },
                             onReset = { if (s.players.any { it.score > 0 || it.xp > 0 }) { confirm = GameConfirm.Reset; confirming = true } },
                             modifier = Modifier.align(Alignment.CenterEnd),
