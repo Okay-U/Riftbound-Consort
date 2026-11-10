@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.Shadow as TextShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
@@ -110,41 +112,72 @@ fun TopLine(
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            XpButton("−", "Spend one XP", shown, accent, ink) { onXp(-1) }
-            Spacer(Modifier.width(4.dp))
-            XpCount(xp)
-            Spacer(Modifier.width(4.dp))
-            XpButton("+", "Gain one XP", shown, accent, ink) { onXp(1) }
-        }
+        XpPill(xp, shown, accent, ink, onXp)
     }
 }
 
 private val XpGold = Color(0xFFFFD15C)
+private val XpHeight = 38.dp
+private val XpDivider = Color.White.copy(alpha = 0.14f)
 
-/** XP in the display face, gold and glowing once there is any (Okay, 2026-11-10: it was too small to see). */
+/**
+ * XP as one outlined pill: spend, the count, gain (Okay, 2026-11-10: round buttons beside a stacked count sat off its
+ * middle).
+ */
+@Composable
+private fun XpPill(xp: Int, enabled: Boolean, accent: Color, ink: Color, onXp: (Int) -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.height(XpHeight).background(Color.Black.copy(alpha = 0.35f), shape).border(1.dp, Color.White.copy(alpha = 0.24f), shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        XpStep("−", "Spend one XP", start = true, enabled, accent, ink) { onXp(-1) }
+        XpCount(xp)
+        XpStep("+", "Gain one XP", start = false, enabled, accent, ink) { onXp(1) }
+    }
+}
+
+/** The pill's middle: XP in the display face, gold and glowing once there is any, with hairlines to the ends. */
 @Composable
 private fun XpCount(xp: Int) {
     val on = xp > 0
     val color by animateColorAsState(if (on) XpGold else Color.White, tween(300), label = "xp")
     val glow = if (on) with(LocalDensity.current) { TextShadow(XpGold.copy(alpha = 0.75f), Offset.Zero, 12.dp.toPx()) } else null
-    Column(Modifier.widthIn(min = 34.dp).clearAndSetSemantics { contentDescription = "$xp XP" }, horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicText("XP", style = Caps.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.16.em, color = if (on) XpGold.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.7f)))
-        BasicText(
-            "$xp",
-            style = TextStyle(fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum", color = color, shadow = glow),
-        )
+    Box(
+        Modifier.fillMaxHeight().widthIn(min = 50.dp)
+            .drawBehind {
+                val h = 16.dp.toPx()
+                val w = 1.dp.toPx()
+                val y = (size.height - h) / 2
+                drawRect(XpDivider, Offset(0f, y), Size(w, h))
+                drawRect(XpDivider, Offset(size.width - w, y), Size(w, h))
+            }
+            .padding(horizontal = 8.dp)
+            .clearAndSetSemantics { contentDescription = "$xp XP" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row {
+            BasicText(
+                "$xp", Modifier.alignByBaseline(),
+                style = TextStyle(fontFamily = RiftType.Display, fontWeight = FontWeight.Black, fontSize = 30.sp, fontFeatureSettings = "tnum", color = color, shadow = glow),
+            )
+            Spacer(Modifier.width(3.dp))
+            BasicText(
+                "XP", Modifier.alignByBaseline(),
+                style = Caps.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.16.em, color = if (on) XpGold.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.7f)),
+            )
+        }
     }
 }
 
+/** One end of the XP pill: it lights in the half's colour while pressed and keeps its size, so the light fills its end. */
 @Composable
-private fun XpButton(text: String, label: String, enabled: Boolean, accent: Color, ink: Color, onClick: () -> Unit) {
-    LitPress(onClick, Modifier.size(34.dp), label, enabled) { lit ->
-        Box(
-            Modifier.matchParentSize()
-                .background(lerp(Color.Black.copy(alpha = 0.35f), accent, 0.9f * lit), CircleShape)
-                .border(1.dp, lerp(Color.White.copy(alpha = 0.24f), accent, lit), CircleShape),
-        )
+private fun XpStep(text: String, label: String, start: Boolean, enabled: Boolean, accent: Color, ink: Color, onClick: () -> Unit) {
+    // Round on the pill's outer side only.
+    val r = XpHeight / 2
+    val shape = if (start) RoundedCornerShape(topStart = r, bottomStart = r) else RoundedCornerShape(topEnd = r, bottomEnd = r)
+    LitPress(onClick, Modifier.size(34.dp, XpHeight), label, enabled, pressedScale = 1f) { lit ->
+        Box(Modifier.matchParentSize().background(accent.copy(alpha = 0.9f * lit), shape))
         BasicText(text, style = RiftType.Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = lerp(Color.White, ink, lit)))
     }
 }
@@ -288,13 +321,16 @@ fun ActionGrid(accent: Color, ink: Color, onConquer: () -> Unit, onHold: () -> U
  * 2026-11-10). [content] draws the button for a light of 0 to 1.
  */
 @Composable
-private fun LitPress(onClick: () -> Unit, modifier: Modifier, label: String, enabled: Boolean = true, content: @Composable BoxScope.(Float) -> Unit) {
+private fun LitPress(
+    onClick: () -> Unit, modifier: Modifier, label: String, enabled: Boolean = true, pressedScale: Float = 0.94f,
+    content: @Composable BoxScope.(Float) -> Unit,
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val light = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(pressed) { if (pressed) light.animateTo(1f, tween(60)) else light.animateTo(0f, tween(520, easing = RiftEase)) }
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(250, easing = RiftEase), label = "press")
+    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, tween(250, easing = RiftEase), label = "press")
     val swell = remember { Animatable(1f) }
     Box(
         modifier

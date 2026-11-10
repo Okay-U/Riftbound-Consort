@@ -85,13 +85,15 @@ fun LegendPicture(image: ImageBitmap?, turned: Boolean, middle: Dp, line: () -> 
 
 /**
  * Behind an art half's number: the mock's dark radial shade, an ellipse 75 % of the width and half the height across,
- * at [alpha] while it fades in. [extend]: how far (px) the half's field runs on past its outer edge (under the tab
- * bar); the shade's rim runs on with it, or its edge shows as a stripe.
+ * 46 % into the half from the middle, at [alpha] while it fades in. Drawn on the screen like the picture: [top] and
+ * [height] place its half ([turned]: the far one), and it covers that half's field from [from] to [to] (px), cut at the
+ * line like the picture. Where the field runs on (past the middle, under the tab bar) so does the ellipse's 35 % rim,
+ * with no edge.
  */
-fun DrawScope.legendShade(alpha: Float, extend: Float = 0f) {
-    val center = Offset(size.width / 2, size.height * 0.46f)
-    val radius = size.height * 0.5f
-    clipRect {
+fun DrawScope.legendShade(alpha: Float, top: Float, height: Float, turned: Boolean, from: Float, to: Float) {
+    val center = Offset(size.width / 2, top + height * if (turned) 0.54f else 0.46f)
+    val radius = height * 0.5f
+    clipRect(top = from, bottom = to) {
         scale(scaleX = size.width * 0.75f / radius, scaleY = 1f, pivot = center) {
             drawRect(
                 Brush.radialGradient(
@@ -104,5 +106,4 @@ fun DrawScope.legendShade(alpha: Float, extend: Float = 0f) {
             )
         }
     }
-    if (extend > 0f) drawRect(Color.Black.copy(alpha = 0.35f * alpha), topLeft = Offset(0f, size.height), size = Size(size.width, extend))
 }

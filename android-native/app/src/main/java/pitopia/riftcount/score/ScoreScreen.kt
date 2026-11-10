@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.Dp
@@ -103,6 +102,18 @@ private fun BoxScope.Duel(c: ScoreController, swatches: List<Swatch>, area: Dp, 
     // Each field is one screen tall, so the opponent's reaches the top and yours runs under the tab bar.
     Box(Modifier.fillMaxWidth().height(screen).graphicsLayer { translationY = (line - screen).toPx() }.background(fields[OPPONENT]))
     Box(Modifier.fillMaxWidth().height(screen).graphicsLayer { translationY = line.toPx() }.background(fields[YOU]))
+    // On the fields, not on the halves: a shade runs on with its field past the middle (Okay, 2026-11-10).
+    val shades = List(2) { slot -> animateFloatAsState(if (art[slot] != null) 1f else 0f, tween(600), label = "shade") }
+    Box(
+        Modifier.fillMaxWidth().height(screen).drawBehind {
+            val middle = center.toPx()
+            val cut = line.toPx()
+            val far = shades[OPPONENT].value
+            val near = shades[YOU].value
+            if (far > 0f) legendShade(far, top = 0f, height = middle, turned = true, from = 0f, to = cut)
+            if (near > 0f) legendShade(near, top = middle, height = middle, turned = false, from = cut, to = size.height)
+        },
+    )
     Box(
         Modifier.fillMaxWidth().height(2.dp)
             .graphicsLayer { translationY = (line - 1.dp).toPx() }
@@ -110,19 +121,15 @@ private fun BoxScope.Duel(c: ScoreController, swatches: List<Swatch>, area: Dp, 
             .background(lineColor),
     )
     Column(Modifier.fillMaxWidth().height(area)) {
-        Half(c, OPPONENT, board, Modifier.weight(1f).graphicsLayer { rotationZ = 180f }, art = art[OPPONENT] != null, cut = { (center - line).coerceAtLeast(0.dp) })
-        Half(c, YOU, board, Modifier.weight(1f), art = art[YOU] != null, extend = screen - area, cut = { (line - center).coerceAtLeast(0.dp) })
+        Half(c, OPPONENT, board, Modifier.weight(1f).graphicsLayer { rotationZ = 180f }, art = art[OPPONENT] != null)
+        Half(c, YOU, board, Modifier.weight(1f), art = art[YOU] != null)
     }
     Seam(c, match, Modifier.align(Alignment.TopCenter).offset(y = center - 27.dp).padding(horizontal = 10.dp))
 }
 
-/**
- * [art]: its legend's picture is behind it, so a shade behind the number and the mock's pills for art. [extend]: how
- * far its field runs on past its outer edge (under the tab bar), so the shade does too. [cut]: how far the other field
- * reaches into this half from the middle, where the shade stops at the line (read while drawing, so it follows the line).
- */
+/** [art]: its legend's picture is behind it, so the number's drop shadow and the mock's pills for art. */
 @Composable
-private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier: Modifier, art: Boolean = false, extend: Dp = 0.dp, cut: () -> Dp = { 0.dp }) {
+private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier: Modifier, art: Boolean = false) {
     val s = c.state
     val d = c.duel
     val accent = swatches[slot].color
@@ -135,12 +142,7 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
     var confirm by remember { mutableStateOf(GameConfirm.Won) }
     var confirming by remember { mutableStateOf(false) }
     BackHandler(enabled = confirming) { confirming = false }
-    val shade by animateFloatAsState(if (art) 1f else 0f, tween(600), label = "shade")
-    Box(
-        modifier.fillMaxWidth().drawBehind {
-            if (shade > 0f) clipRect(top = cut().toPx(), bottom = size.height + extend.toPx()) { legendShade(shade, extend.toPx()) }
-        },
-    ) {
+    Box(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 34.dp, bottom = 18.dp).graphicsLayer { this.alpha = alpha }) {
             if (d != null) {
                 DuelSide(c, d, slot, accent, ink, Modifier.fillMaxSize())
