@@ -242,10 +242,10 @@ private val EventsPages = listOf(
     ),
 )
 
-/** Once, the first time 4.0 opens after an update (Okay's text, 2026-10-28). */
+/** Once, the first time the new app opens after an update (Okay's text, 2026-10-28; titled 4.1 since 2026-11-11). */
 private val WhatsNewPages = listOf(
     Page(
-        SettingsIcons.Tour, RiftColors.Gold, "Riftcount 4.0", "A new app: rebuilt for Android, a fraction of the size and faster, with a new look.",
+        SettingsIcons.Tour, RiftColors.Gold, "Riftcount 4.1", "A new app: rebuilt for Android, a fraction of the size and faster, with a new look.",
         listOf(
             "Scoreboard" to "In your colors, optional legend art, your tournament table with Report",
             "Events" to "Your PlayRiftbound events, live table, round clock, standings",
