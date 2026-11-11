@@ -36,6 +36,11 @@ class ScoreController(
     /** Four players' Reset in the seam; two players reset, win or lose in your half. */
     var gameMenu by mutableStateOf(false)
         private set
+    /**
+     * The result recorded last: undoing it takes its game back out of `games.json`. Not saved, so after a relaunch a
+     * result on the board stays (its record would be unknown).
+     */
+    private var lastGame by mutableStateOf<GameRecord?>(null)
 
     /** Set by the screen so actions can buzz through the current view. */
     var haptic: (Haptic) -> Unit = {}
@@ -107,8 +112,16 @@ class ScoreController(
     fun score(slot: Int, kind: PointKind) = apply(state.score(slot, kind, now()), Haptic.Tick)
     fun fix(slot: Int) = apply(state.fix(slot, now()), Haptic.Tick)
     fun xp(slot: Int, delta: Int) = apply(state.xp(slot, delta), Haptic.Tick)
-    fun undo() = apply(state.undo(), Haptic.Undo)
     fun nextGame() = apply(state.nextGame(now()), Haptic.Tick)
+
+    /** The last point or XP, or a result recorded since the app started (Okay, 2026-11-11: Won is easy to hit by mistake). */
+    val canUndo: Boolean get() = if (state.gameOver) lastGame != null else state.canUndo
+
+    fun undo() {
+        if (!canUndo) return
+        if (state.gameOver) lastGame?.let { games.delete(it.id); lastGame = null }
+        apply(state.undo(), Haptic.Undo)
+    }
 
     /** Whose half asks who starts, or -1 (the question goes stale after a while). */
     fun startChooser(): Int = state.startChooser(now())
@@ -223,14 +236,14 @@ class ScoreController(
             "second" -> false
             else -> null
         }
-        games.record(
-            GameRecord(
-                date = now(), deckId = deck?.id, deckName = deck?.name,
-                opponent = opponent.trim(),
-                result = if (winner == YOU) "won" else "lost",
-                durationSeconds = s.gameSeconds(now()), events = s.events, startedFirst = startedFirst,
-            ),
+        val game = GameRecord(
+            date = now(), deckId = deck?.id, deckName = deck?.name,
+            opponent = opponent.trim(),
+            result = if (winner == YOU) "won" else "lost",
+            durationSeconds = s.gameSeconds(now()), events = s.events, startedFirst = startedFirst,
         )
+        games.record(game)
+        lastGame = game
     }
 
     private fun restore(): ScoreState {

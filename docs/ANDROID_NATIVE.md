@@ -415,6 +415,13 @@ Scoreboard, round 13 (2026-11-10, iOS the same): the XP pill swells as a whole o
 ends no longer on their own (`LitPress(swells = false)`). From 8, WON shows in Riftcount's green (`RiftColors.You`)
 instead of the seat's colour.
 
+Scoreboard, round 14 (2026-11-11, iOS the same): WON was easy to miss and to hit by mistake. `GameActions` rows are
+48dp tall where three fit in the number's height (`room`, from a `BoxWithConstraints`), as wide as the widest word
+(`IntrinsicSize.Max`), and run on through the half's 20dp margin (`offset`); the 10dp between them swallows taps.
+`HalfQuestion` puts No on the left and Yes on the right, and Yes answers only 400 ms after the sheet showed. A result
+can be undone: `ScoreState.undo` clears the winner first, `end` keeps an open start question, and the controller
+deletes the game it recorded last (`lastGame`, this run of the app only) before the seam's Undo ("Undo the result").
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor

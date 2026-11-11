@@ -151,13 +151,13 @@ private fun Half(c: ScoreController, slot: Int, swatches: List<Swatch>, modifier
                     c.legend(slot), accent, ink, s.starter == slot, s.players[slot].xp, { c.xp(slot, it) },
                     shown = !s.gameOver, onName = { c.openSetup(slot) },
                 )
-                Box(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { cue++ } }, contentAlignment = Alignment.Center) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { cue++ } }, contentAlignment = Alignment.Center) {
                     val n = s.players[slot].score
                     ScoreNumber(n, accent, won = s.winner == slot, label = "${haves(c.shortName(slot))} $n ${if (n == 1) "point" else "points"}", shadowed = art)
                     // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
                     if (slot == YOU && !s.gameOver) {
                         GameActions(
-                            lit = n >= TARGET, art = art,
+                            lit = n >= TARGET, art = art, room = maxHeight,
                             onWon = { confirm = GameConfirm.Won; confirming = true }, onLost = { confirm = GameConfirm.Lost; confirming = true },
                             onReset = { if (s.players.any { it.score > 0 || it.xp > 0 }) { confirm = GameConfirm.Reset; confirming = true } },
                             modifier = Modifier.align(Alignment.CenterEnd),
