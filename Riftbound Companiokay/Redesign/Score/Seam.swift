@@ -51,7 +51,7 @@ struct Seam: View {
         let ask = gone ? nil : onOpenEvent
         return HStack(spacing: 10) {
             RoundIcon(symbol: "dice", label: "Roll who goes first", tint: RiftColor.you, fill: RiftColor.you.opacity(0.14), enabled: !gone) { c.openRoll() }
-            RoundIcon(symbol: "arrow.uturn.backward", label: "Undo last point", enabled: s.canUndo && !gone) { c.undo() }
+            RoundIcon(symbol: "arrow.uturn.backward", label: s.gameOver ? "Undo the result" : "Undo last point", enabled: c.canUndo && !gone) { c.undo() }
             if let link {
                 ClockBox(link: link, onOpen: ask)
             } else if let line {

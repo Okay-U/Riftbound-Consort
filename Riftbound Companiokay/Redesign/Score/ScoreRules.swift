@@ -63,7 +63,8 @@ struct ScoreState: Codable, Equatable {
 
     var isDuel: Bool { players.count == 2 }
     var gameOver: Bool { winner >= 0 }
-    var canUndo: Bool { !history.isEmpty && !gameOver }
+    /// A result too, until the next game: Won is easy to hit by mistake (Okay, 2026-11-11).
+    var canUndo: Bool { gameOver || !history.isEmpty }
 
     /// Who is asked who starts, or -1: only within `startChoiceWindow` of the last game, so coming back
     /// to the board hours later does not find the question still open.
@@ -82,12 +83,12 @@ struct ScoreState: Codable, Equatable {
         commit(slot, delta: -1, type: .manual, at: now)
     }
 
-    /// Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are.
+    /// Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are, and so does
+    /// an open start question (the board hides it while the game is over), so undo brings the game back as it was.
     func end(winner slot: Int) -> ScoreState {
         guard isDuel, !gameOver, players.indices.contains(slot) else { return self }
         var next = self
         next.winner = slot
-        next.chooser = -1
         return next
     }
 
@@ -125,7 +126,13 @@ struct ScoreState: Codable, Equatable {
     }
 
     func undo() -> ScoreState {
-        guard canUndo, let last = history.last else { return self }
+        // A result first: the game comes back as it was.
+        if gameOver {
+            var next = self
+            next.winner = -1
+            return next
+        }
+        guard let last = history.last else { return self }
         var next = self
         guard last.scores.count == players.count else {
             next.history = []

@@ -280,15 +280,23 @@ struct ResultText: View {
 }
 
 /// Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game,
-/// Reset zeroes it (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won takes the seat's colour from 8.
+/// Reset zeroes it (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Each word's target is a row as wide as the
+/// widest word and 48pt tall where three fit, running on to the screen's edge; a tap between the words does
+/// nothing (Okay, 2026-11-11: Won was easy to miss and to hit by mistake).
 struct GameActions: View {
     /// From 8 WON shows in Riftcount's green, whatever the seat's colour (Okay, 2026-11-10).
     let lit: Bool
     /// Over Legend art the words get a dark shade to stay readable.
     let art: Bool
+    /// The height beside the number that the rows share.
+    let room: CGFloat
     let onWon: () -> Void
     let onLost: () -> Void
     let onReset: () -> Void
+
+    private static let gap: CGFloat = 10
+    /// `Half`'s side margin: the targets run on through it.
+    private static let margin: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
@@ -298,12 +306,20 @@ struct GameActions: View {
             rule
             item("RESET", label: "Reset score", color: RiftColor.danger, weight: .semibold, action: onReset)
         }
+        .fixedSize(horizontal: true, vertical: false)
+        // The gaps take their taps, so these reach neither a word nor the number.
+        .background { Color.clear.contentShape(Rectangle()).onTapGesture {} }
+        .padding(.trailing, -Self.margin)
         .shadow(color: .black.opacity(art ? 0.85 : 0), radius: 4, y: 1)
         .animation(.easeInOut(duration: 0.3), value: lit)
     }
 
+    private var row: CGFloat { max(32, min(48, (room - 2 * Self.gap) / 3)) }
+
     private var rule: some View {
         Rectangle().fill(.white.opacity(0.3)).frame(width: 26, height: 1)
+            .frame(height: Self.gap)
+            .padding(.trailing, Self.margin)
     }
 
     private func item(_ title: String, label: String, color: Color, weight: Font.Weight, action: @escaping () -> Void) -> some View {
@@ -311,8 +327,10 @@ struct GameActions: View {
             Text(title)
                 .caps(13, tracking: 0.14, weight: weight)
                 .foregroundStyle(color)
-                .frame(height: 40)
-                .padding(.leading, 16)
+                .padding(.leading, 12)
+                .padding(.trailing, Self.margin)
+                .frame(height: row)
+                .frame(maxWidth: .infinity, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScale(scale: 0.96))
@@ -329,6 +347,10 @@ struct HalfQuestion: View {
     let accent: Color
     let onYes: () -> Void
     let onNo: () -> Void
+    /// Yes answers only after a moment, so a tap meant for the action pills under the sheet cannot answer it
+    /// (Okay, 2026-11-11).
+    @State private var shown = Date.now
+    private static let settle: TimeInterval = 0.4
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -339,9 +361,12 @@ struct HalfQuestion: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
+            // No over Conquer's side, Yes on the right like a system alert.
             HStack(spacing: 8) {
-                Pill(text: yes, fullWidth: true, fill: accent, ink: accent.ink, action: onYes)
                 Pill(text: no, fullWidth: true, action: onNo)
+                Pill(text: yes, fullWidth: true, fill: accent, ink: accent.ink) {
+                    if Date.now.timeIntervalSince(shown) >= Self.settle { onYes() }
+                }
             }
             .padding(.top, 14)
         }

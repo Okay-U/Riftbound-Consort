@@ -277,15 +277,15 @@ private struct Half: View {
                             .shadow(color: .black.opacity(art ? 0.6 : 0), radius: 17, y: 6)
                             .contentShape(Rectangle())
                             .onTapGesture { if !s.gameOver { cue += 1 } }
-                        }
-                        // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
-                        .overlay(alignment: .trailing) {
-                            if slot == Seat.you && !s.gameOver {
-                                GameActions(
-                                    lit: s.players[slot].score >= ScoreState.target, art: art,
-                                    onWon: { confirm = .won }, onLost: { confirm = .lost },
-                                    onReset: { if s.players.contains(where: { $0.score > 0 || $0.xp > 0 }) { confirm = .reset } }
-                                )
+                            // Only the phone's owner ends or resets the game (Okay, 2026-11-10).
+                            .overlay(alignment: .trailing) {
+                                if slot == Seat.you && !s.gameOver {
+                                    GameActions(
+                                        lit: n >= ScoreState.target, art: art, room: box.size.height,
+                                        onWon: { confirm = .won }, onLost: { confirm = .lost },
+                                        onReset: { if s.players.contains(where: { $0.score > 0 || $0.xp > 0 }) { confirm = .reset } }
+                                    )
+                                }
                             }
                         }
                         bottomRow(s, accent: accent)

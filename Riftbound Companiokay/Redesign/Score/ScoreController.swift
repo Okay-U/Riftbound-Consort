@@ -33,6 +33,9 @@ final class ScoreController: ObservableObject {
     private weak var games: GameRecordStore?
     private weak var decks: DecklistStore?
     private weak var cards: CardStore?
+    /// The result recorded last: undoing it takes its game back out of `games.json`. Not saved, so after a
+    /// relaunch a result on the board stays (its record would be unknown).
+    private var lastGame: GameRecord?
     private var tumbles: [Task<Void, Never>] = []
     private let defaults = UserDefaults.standard
 
@@ -101,8 +104,20 @@ final class ScoreController: ObservableObject {
     func score(_ slot: Int, _ kind: PointKind) { apply(state.score(slot, kind, at: Date()), .tick) }
     func fix(_ slot: Int) { apply(state.fix(slot, at: Date()), .tick) }
     func xp(_ slot: Int, _ delta: Int) { apply(state.xp(slot, delta), .tick) }
-    func undo() { apply(state.undo(), .undo) }
     func nextGame() { apply(state.nextGame(at: Date()), .tick) }
+
+    /// The last point or XP, or a result recorded since the app started (Okay, 2026-11-11: Won is easy to hit by
+    /// mistake).
+    var canUndo: Bool { state.gameOver ? lastGame != nil : state.canUndo }
+
+    func undo() {
+        guard canUndo else { return }
+        if state.gameOver, let lastGame {
+            games?.delete(lastGame)
+            self.lastGame = nil
+        }
+        apply(state.undo(), .undo)
+    }
 
     /// Whose half asks who starts, or -1 (the question goes stale after a while).
     var startChooser: Int { state.startChooser(at: Date()) }
@@ -276,7 +291,7 @@ final class ScoreController: ObservableObject {
         let deck = activeDeck
         let startedFirst: Bool? = s.starter >= 0 ? s.starter == Seat.you
             : turnOrder == "first" ? true : turnOrder == "second" ? false : nil
-        games.record(GameRecord(
+        let game = GameRecord(
             deckId: deck?.id,
             deckName: deck?.name,
             opponent: opponent.trimmingCharacters(in: .whitespaces),
@@ -284,7 +299,9 @@ final class ScoreController: ObservableObject {
             durationSeconds: s.gameSeconds(at: Date()),
             events: s.events,
             startedFirst: startedFirst
-        ))
+        )
+        games.record(game)
+        lastGame = game
     }
 
     private static func restore(_ defaults: UserDefaults) -> ScoreState {

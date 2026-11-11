@@ -47,13 +47,17 @@ do {
     check(s.players[Seat.you].score == 11 && !s.gameOver, "counts on past 8")
 }
 
-// A won game blocks points and undo until the next game.
+// A won game blocks points until the next game; undo takes the result back (Okay, 2026-11-11: Won is easy to hit
+// by mistake).
 do {
     let won = ScoreState().points(Seat.opponent, 3).points(Seat.you, 8).end(winner: Seat.you)
-    check(won.gameOver && !won.canUndo, "blocked")
-    check(won == won.score(Seat.opponent, .hold, at: t0) && won == won.undo() && won == won.restart(), "no-ops")
+    check(won.gameOver && won.canUndo, "a result can be undone")
+    check(won == won.score(Seat.opponent, .hold, at: t0) && won == won.restart(), "no-ops")
+    let back = won.undo()
+    check(!back.gameOver && back.players.map(\.score) == [3, 8] && back.history == won.history, "result undone")
+    check(back.undo().players[Seat.you].score == 7, "then the points")
     let next = won.nextGame(at: t0)
-    check(next.players.map(\.score) == [0, 0] && !next.gameOver && next.history.isEmpty, "next game")
+    check(next.players.map(\.score) == [0, 0] && !next.gameOver && next.history.isEmpty && !next.canUndo, "next game")
     check(ScoreState() == ScoreState().nextGame(at: t0), "no next game while playing")
 }
 
@@ -67,6 +71,8 @@ do {
     check(conceded.nextGame(at: t0).chooser == Seat.opponent, "the loser picks next")
     check(ScoreState().withPlayerCount(4).end(winner: 2) == ScoreState().withPlayerCount(4), "four players")
     check(playing.end(winner: 5) == playing, "no such seat")
+    let asked = ScoreState().points(Seat.opponent, 8).end(winner: Seat.opponent).nextGame(at: t0)
+    check(asked.end(winner: Seat.you).undo() == asked, "undone at 0:0, the loser is asked again")
 }
 
 // The last game's loser picks who starts the next one, asked right after the game only.

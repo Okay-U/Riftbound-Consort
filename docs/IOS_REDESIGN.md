@@ -355,5 +355,21 @@ Mocked on the canvas "Scoreboard ohne 8er-Stopp" (direction 2, clickable), then 
    swell on their own, which at 34pt was too small to see.
 2. From 8, WON shows in Riftcount's green (#2BE38B) instead of the seat's colour, which was orange on Okay's board.
 
+## Feedback round 11 (Okay, 2026-11-11, both platforms)
+
+In the field WON was easy to miss and to hit by mistake. Three changes, Okay's pick of four (hold to confirm was
+left out: too hard to understand):
+
+1. Bigger, separate targets: each word is a row 48pt tall where three fit beside the number (smaller on short
+   screens), all rows as wide as the widest word, and the targets run on through the half's 20pt margin to the
+   screen's edge. Between the words 10pt where a tap does nothing (it reaches neither a word nor the number); the
+   targets start 12pt left of the words instead of 16pt.
+2. The question that follows: No on the left (over Conquer's side), Yes on the right like a system alert, and Yes
+   answers only 0.4s after the sheet showed, so a quick tap meant for the action pills cannot confirm.
+3. A result can be undone: the seam's Undo stays on after Won or Lost ("Undo the result") and brings the game back
+   as it was, its record taken back out of `games.json`. The rules undo a result before any point; `end` keeps an
+   open start question (the board hides it while the game is over), so undo restores it too. The controller knows
+   only results recorded since the app started, so after a relaunch a result on the board stays.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.
