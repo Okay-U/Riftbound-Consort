@@ -484,6 +484,16 @@ the debug split, the deck banner's splash), two read-only reviewers, no findings
 their assets, the Debug rows and the PlayRiftbound log stay out of release and staging; the deck's open waits for its
 splash with a timeout that fires even while the download blocks.
 
+Third pass (2026-11-11): both scoreboards, the 4.0 preparation on both platforms and the card feed script, four
+read-only reviewers. Fixed: taps beside the buttons of `HalfQuestion` reached the pills under it (the sheet now has a
+pointer input of its own; iOS already kept them). In `tools/build-cards.py` (okay-u.github.io) a malformed DotGG
+answer stopped the whole run, DotGG values went into the feed unchecked, and a DotGG outage would have brought back
+Riot's wrong Radiance domains and types. Now only domains and types Riot's own data uses are taken (domains compared
+as sets), and where DotGG has nothing usable the last feed's values stay (`tools/check-build-cards.py`). Left as they
+are: on iOS an open question shows again once the dice roll closes, and `xp` has no game-over check on either
+platform (nothing records XP after a result). Checked: the Won/Lost/Reset rows beyond the half's edge take taps
+(Compose 1.11 hit-tests children outside their parent).
+
 ## Open points
 - 4-player scoreboard has no mock; derived in phase 1, Okay judges it.
 - The mocks end a game automatically at 8 (with the conquer check); iOS has manual Won/Lost. The build

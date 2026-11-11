@@ -468,7 +468,11 @@ fun HalfQuestion(
     // Yes answers only after a moment, so a tap meant for the action pills under the sheet cannot answer it (Okay, 2026-11-11).
     val shown = remember { SystemClock.uptimeMillis() }
     Rise(modifier) {
-        Column(Modifier.fillMaxWidth().background(Color(0xF50E0E0E), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(18.dp)) {
+        // The sheet keeps taps beside its buttons; without a pointer input of its own they reach the pills under it.
+        Column(
+            Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures {} }
+                .background(Color(0xF50E0E0E), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(18.dp),
+        ) {
             BasicText(title, style = RiftType.Body.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White))
             Spacer(Modifier.height(6.dp))
             BasicText(text, style = RiftType.Body.copy(fontSize = 13.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.8f)))
