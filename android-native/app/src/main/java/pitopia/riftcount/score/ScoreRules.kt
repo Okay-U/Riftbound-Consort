@@ -44,7 +44,8 @@ data class ScoreState(
 ) {
     val isDuel get() = players.size == 2
     val gameOver get() = winner >= 0
-    val canUndo get() = history.isNotEmpty() && !gameOver
+    /** A result too, until the next game: Won is easy to hit by mistake (Okay, 2026-11-11). */
+    val canUndo get() = gameOver || history.isNotEmpty()
 
     /**
      * Who is asked who starts, or -1: only within [START_CHOICE_MS] of the last game, so coming back to the
@@ -58,9 +59,12 @@ data class ScoreState(
     /** "Fix": take a point back by hand. */
     fun fix(slot: Int, nowMs: Long): ScoreState = commit(slot, -1, "manual", nowMs)
 
-    /** Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are. */
+    /**
+     * Won or lost (your half's Won and Lost): the only way a game ends. The scores stay as they are, and so does an
+     * open start question (the board hides it while the game is over), so undo brings the game back as it was.
+     */
     fun end(winner: Int): ScoreState =
-        if (!isDuel || gameOver || winner !in players.indices) this else copy(winner = winner, chooser = -1)
+        if (!isDuel || gameOver || winner !in players.indices) this else copy(winner = winner)
 
     private fun commit(slot: Int, delta: Int, type: String, nowMs: Long): ScoreState {
         if (gameOver && delta > 0) return this
@@ -92,6 +96,8 @@ data class ScoreState(
     }
 
     fun undo(): ScoreState {
+        // A result first: the game comes back as it was.
+        if (gameOver) return copy(winner = -1)
         if (!canUndo) return this
         val last = history.last()
         if (last.scores.size != players.size) return copy(history = emptyList())

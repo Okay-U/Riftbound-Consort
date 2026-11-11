@@ -1,5 +1,6 @@
 package pitopia.riftcount.score
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
@@ -24,10 +25,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -55,6 +58,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.Shadow as TextShadow
@@ -71,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -254,31 +259,47 @@ fun ScoreNumber(
 /**
  * Your half's game actions beside the score, plain words that each ask first: Won and Lost end the game, Reset zeroes it
  * (Okay, 2026-11-10: no stop at 8, 2v2 plays to 11). Won shows in Riftcount's green from 8, whatever the seat's colour;
- * over Legend art ([art]) the words get a dark shade to stay readable.
+ * over Legend art ([art]) the words get a dark shade to stay readable. Each word's target is a row as wide as the widest
+ * word and 48dp tall where three fit in [room], running on to the screen's edge; a tap between the words does nothing
+ * (Okay, 2026-11-11: Won was easy to miss and to hit by mistake).
  */
 @Composable
-fun GameActions(lit: Boolean, art: Boolean, onWon: () -> Unit, onLost: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
+fun GameActions(lit: Boolean, art: Boolean, room: Dp, onWon: () -> Unit, onLost: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     val shade = if (art) with(LocalDensity.current) { TextShadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 1.dp.toPx()), 8.dp.toPx()) } else null
     val won by animateColorAsState(if (lit) RiftColors.You else Color.White.copy(alpha = 0.85f), tween(300), label = "won")
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        GameWord("WON", "I won", won, if (lit) FontWeight.Bold else FontWeight.SemiBold, shade, onWon)
+    val row = ((room - GameGap * 2) / 3).coerceIn(32.dp, 48.dp)
+    Column(
+        modifier
+            .offset(x = GameMargin)
+            .width(IntrinsicSize.Max)
+            // The gaps take their taps, so these reach neither a word nor the number.
+            .pointerInput(Unit) { detectTapGestures {} },
+        horizontalAlignment = Alignment.End,
+    ) {
+        GameWord("WON", "I won", won, if (lit) FontWeight.Bold else FontWeight.SemiBold, shade, row, onWon)
         GameRule()
-        GameWord("LOST", "I lost", Color.White.copy(alpha = 0.85f), FontWeight.SemiBold, shade, onLost)
+        GameWord("LOST", "I lost", Color.White.copy(alpha = 0.85f), FontWeight.SemiBold, shade, row, onLost)
         GameRule()
-        GameWord("RESET", "Reset score", RiftColors.Danger, FontWeight.SemiBold, shade, onReset)
+        GameWord("RESET", "Reset score", RiftColors.Danger, FontWeight.SemiBold, shade, row, onReset)
     }
 }
 
+private val GameGap = 10.dp
+/** `Half`'s side margin: the targets run on through it. */
+private val GameMargin = 20.dp
+
 @Composable
-private fun GameWord(text: String, label: String, color: Color, weight: FontWeight, shade: TextShadow?, onClick: () -> Unit) {
-    Pressable(onClick, Modifier.height(40.dp), pressedScale = 0.96f, label = label, contentAlignment = Alignment.CenterEnd) {
-        BasicText(text, Modifier.padding(start = 16.dp), style = Caps.copy(fontSize = 13.sp, fontWeight = weight, color = color, shadow = shade))
+private fun GameWord(text: String, label: String, color: Color, weight: FontWeight, shade: TextShadow?, height: Dp, onClick: () -> Unit) {
+    Pressable(onClick, Modifier.fillMaxWidth().height(height), pressedScale = 0.96f, label = label, contentAlignment = Alignment.CenterEnd) {
+        BasicText(text, Modifier.padding(start = 12.dp, end = GameMargin), style = Caps.copy(fontSize = 13.sp, fontWeight = weight, color = color, shadow = shade))
     }
 }
 
 @Composable
 private fun GameRule() {
-    Box(Modifier.width(26.dp).height(1.dp).background(Color.White.copy(alpha = 0.3f)))
+    Box(Modifier.height(GameGap).padding(end = GameMargin), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(26.dp).height(1.dp).background(Color.White.copy(alpha = 0.3f)))
+    }
 }
 
 @Composable
@@ -444,19 +465,24 @@ fun HalfQuestion(
     title: String, text: String, yes: String, no: String, accent: Color, ink: Color, onYes: () -> Unit, onNo: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(24.dp)
+    // Yes answers only after a moment, so a tap meant for the action pills under the sheet cannot answer it (Okay, 2026-11-11).
+    val shown = remember { SystemClock.uptimeMillis() }
     Rise(modifier) {
         Column(Modifier.fillMaxWidth().background(Color(0xF50E0E0E), shape).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(18.dp)) {
             BasicText(title, style = RiftType.Body.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White))
             Spacer(Modifier.height(6.dp))
             BasicText(text, style = RiftType.Body.copy(fontSize = 13.sp, lineHeight = 19.sp, color = Color.White.copy(alpha = 0.8f)))
             Spacer(Modifier.height(14.dp))
+            // No over Conquer's side, Yes on the right like a system dialog.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill(yes, onYes, Modifier.weight(1f).height(46.dp), fill = accent, ink = ink)
                 Pill(no, onNo, Modifier.weight(1f).height(46.dp))
+                Pill(yes, { if (SystemClock.uptimeMillis() - shown >= SETTLE_MS) onYes() }, Modifier.weight(1f).height(46.dp), fill = accent, ink = ink)
             }
         }
     }
 }
+
+private const val SETTLE_MS = 400L
 
 /**
  * After a lost game Riftbound lets the loser pick who starts the next one. Asked in your half either way, the phone's

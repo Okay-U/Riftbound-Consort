@@ -92,7 +92,7 @@ fun Seam(c: ScoreController, match: MatchInfo?, modifier: Modifier = Modifier) {
                     RoundIcon({ c.openDuel() }, "Roll who goes first", fill = RiftColors.You.copy(alpha = 0.14f), enabled = !gone) {
                         SeamIcon(ScoreIcons.Dice, RiftColors.You)
                     }
-                    RoundIcon({ c.undo() }, "Undo last point", enabled = s.canUndo && !gone) { SeamIcon(ScoreIcons.Undo) }
+                    RoundIcon({ c.undo() }, if (s.gameOver) "Undo the result" else "Undo last point", enabled = c.canUndo && !gone) { SeamIcon(ScoreIcons.Undo) }
                     when {
                         link != null -> ClockBox(link, onOpen = ask)
                         line != null -> LineBox(line, onOpen = ask)

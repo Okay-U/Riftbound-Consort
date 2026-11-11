@@ -27,17 +27,22 @@ class ScoreRulesTest {
     }
 
     @Test
-    fun `a won game blocks points and undo until the next game`() {
+    fun `a won game blocks points until the next game, undo takes the result back`() {
         val won = ScoreState().points(OPPONENT, 3).points(YOU, 8).end(YOU)
         assertTrue(won.gameOver)
-        assertFalse(won.canUndo)
+        assertTrue(won.canUndo) // Won is easy to hit by mistake (Okay, 2026-11-11)
         assertEquals(won, won.score(OPPONENT, PointKind.Hold, t0))
-        assertEquals(won, won.undo())
         assertEquals(won, won.restart())
+        val back = won.undo()
+        assertFalse(back.gameOver)
+        assertEquals(listOf(3, 8), back.players.map { it.score })
+        assertEquals(won.history, back.history)
+        assertEquals(7, back.undo().players[YOU].score) // then the points
         val next = won.nextGame(t0)
         assertEquals(listOf(0, 0), next.players.map { it.score })
         assertFalse(next.gameOver)
         assertTrue(next.history.isEmpty())
+        assertFalse(next.canUndo)
         assertEquals(ScoreState(), ScoreState().nextGame(t0)) // no next game while playing
     }
 
@@ -53,6 +58,8 @@ class ScoreRulesTest {
         val four = ScoreState().withPlayerCount(4)
         assertEquals(four, four.end(2)) // four players have no winner
         assertEquals(playing, playing.end(5))
+        val asked = ScoreState().points(OPPONENT, 8).end(OPPONENT).nextGame(t0)
+        assertEquals(asked, asked.end(YOU).undo()) // undone at 0:0, the loser is asked again
     }
 
     @Test
