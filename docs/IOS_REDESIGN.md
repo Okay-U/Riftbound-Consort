@@ -390,9 +390,11 @@ Format after piltoverarchive.com/proxies (read from its scripts with REA), in `R
   - Its sheet is laid out like a deck: the newest card's art in the banner, the deck's gallery or list by type or
     energy, and Clear. A tap on a card opens its Add to deck sheet.
   - The print bar at the foot (`ProxyPrintBar`) makes the PDF and opens the share sheet: print, Files, AirDrop.
-- **Planned:**
-  - "Print proxies" on a deck: a checkbox per card, none ticked at first (Okay).
-  - A deck image (PNG) next to the text export, in Riftcount's own style.
+- **Deck** (`DeckProxySheet`): a printer icon in the deck's banner, between the pencil and Export, opens "Print
+  proxies". Every card is listed by zone (legend, chosen champion, battlefields, main deck, sideboard, runes) as a
+  pick row with its picture. Nothing is ticked at first (Okay); All and None set every tick. A ticked card prints
+  as many copies as the deck holds, through the same print bar.
+- **Planned:** a deck image (PNG) next to the text export, in Riftcount's own style.
 
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

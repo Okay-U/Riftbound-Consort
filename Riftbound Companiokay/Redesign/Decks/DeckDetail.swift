@@ -12,7 +12,7 @@ import UIKit
 
 /// What the deck screen's buttons open.
 enum DeckTool: String, Identifiable {
-    case hand, odds, stats, export, champion, fields, menu, issues
+    case hand, odds, stats, export, champion, fields, menu, issues, print
     var id: String { rawValue }
 }
 
@@ -149,6 +149,7 @@ struct RiftDeckDetail: View {
                     DarkIcon(symbol: "chevron.left", label: "Back to the table", action: onClose)
                     Spacer()
                     DarkIcon(symbol: "pencil", label: "Rename, edit or delete the deck") { onTool(.menu) }
+                    DarkIcon(symbol: "printer", label: "Print proxies") { onTool(.print) }
                     DarkIcon(symbol: "square.and.arrow.up", label: "Export as text") { onTool(.export) }
                 }
                 .riseIn(shown, delay: 0.22)

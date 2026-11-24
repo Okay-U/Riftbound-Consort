@@ -155,6 +155,7 @@ struct RiftDecksView: View {
         case .odds: OddsSheet(deck: deck, cards: index)
         case .stats: StatsSheet(deck: deck, cards: index)
         case .issues: IssuesSheet(deck: deck, cards: index)
+        case .print: DeckProxySheet(deck: deck, cards: index)
         case .export: ExportSheet(deck: deck, pool: cards.allCards) { toast = BoardToast(text: "Deck list copied") }
         case .champion:
             ChampionSheet(deck: deck, cards: index, pool: cards.allCards) { champion in
