@@ -15,6 +15,7 @@ struct RiftAddToDeckSheet: View {
     @EnvironmentObject private var decks: DecklistStore
     @EnvironmentObject private var cards: CardStore
     @EnvironmentObject private var shortlist: ShortlistStore
+    @EnvironmentObject private var proxies: ProxyListStore
     @EnvironmentObject private var builder: DeckBuilderModel
     @AppStorage("currentTab") private var currentTab: String = TabKey.score
     @Environment(\.dismiss) private var dismiss
@@ -31,6 +32,7 @@ struct RiftAddToDeckSheet: View {
                         .foregroundStyle(.white.opacity(0.72))
                         .padding(.bottom, 14)
                     shortlistRow
+                    proxyRow
                     ForEach(decks.lists) { deck in DeckRow(card: card, deck: deck, cards: index, onPlus: { plus(deck, index) }, onMinus: { minus(deck) }) }
                     if card.isLegend || card.isChampionUnit || DeckRules.eligible(card, legendDomains: []) {
                         newDeckButton
@@ -102,6 +104,33 @@ struct RiftAddToDeckSheet: View {
             }
         }
         .padding(.vertical, 10)
+    }
+
+    /// Copies to print on a proxy sheet from the Decks tab.
+    private var proxyRow: some View {
+        let count = proxies.count(card.id)
+        return HStack(spacing: 12) {
+            Image(systemName: count > 0 ? "printer.fill" : "printer")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(count > 0 ? Color.black : .white)
+                .frame(width: 44, height: 44)
+                .background(count > 0 ? RiftColor.you : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Proxy list").font(RiftFont.text(15, .bold)).foregroundStyle(.white)
+                Text("Print it from the Decks tab · \(proxies.total) on it").font(RiftFont.text(12.5)).foregroundStyle(.white.opacity(0.66))
+            }
+            Spacer(minLength: 8)
+            CountStepper(count: count, canAdd: count < ProxyListStore.maxCopies, onMinus: {
+                proxies.remove(card)
+                Haptics.medium()
+            }, onPlus: {
+                proxies.add(card)
+                Haptics.light()
+                toast = BoardToast(text: "\(proxies.count(card.id)) on your proxy list · print it from the Decks tab")
+            })
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
     }
 
     private func plus(_ deck: Decklist, _ index: [String: Card]) {

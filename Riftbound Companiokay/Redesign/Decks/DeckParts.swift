@@ -322,6 +322,8 @@ struct PileGallery: View {
     let byEnergy: Bool
     let championId: String?
     let list: Bool
+    /// Opens a card (the proxy list); the deck screen passes none, its cards change in the builder.
+    var onTap: ((Card) -> Void)? = nil
 
     var body: some View {
         // A card the list no longer knows still shows, as its name on a blank face.
@@ -333,21 +335,35 @@ struct PileGallery: View {
                     .padding(.bottom, 8)
                 if list {
                     ForEach(group.cards, id: \.0.id) { card, count in
-                        CardRow(entry: DecklistEntry(cardId: card.id, cardName: card.name, count: count), card: cards[card.id], chosen: card.id == championId)
+                        tappable(card) {
+                            CardRow(entry: DecklistEntry(cardId: card.id, cardName: card.name, count: count), card: cards[card.id], chosen: card.id == championId)
+                        }
                     }
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 100, maximum: 170), spacing: 8)], spacing: 8) {
                         ForEach(group.cards, id: \.0.id) { card, count in
-                            CardTile(card: card, errata: false, imageWidth: 120)
-                                .aspectRatio(cardAspect, contentMode: .fit)
-                                .overlay(alignment: .topTrailing) { CountBadge(count: count, filled: false) }
-                                .overlay(alignment: .topLeading) { if card.id == championId { ChampTag() } }
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("\(card.name), \(count)\(card.id == championId ? ", chosen champion" : "")")
+                            tappable(card) {
+                                CardTile(card: card, errata: false, imageWidth: 120)
+                                    .aspectRatio(cardAspect, contentMode: .fit)
+                                    .overlay(alignment: .topTrailing) { CountBadge(count: count, filled: false) }
+                                    .overlay(alignment: .topLeading) { if card.id == championId { ChampTag() } }
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel("\(card.name), \(count)\(card.id == championId ? ", chosen champion" : "")")
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tappable<Content: View>(_ card: Card, @ViewBuilder _ content: () -> Content) -> some View {
+        if let onTap {
+            Button { onTap(card) } label: { content() }
+                .buttonStyle(PressScale(scale: 0.97))
+        } else {
+            content()
         }
     }
 }

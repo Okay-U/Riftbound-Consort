@@ -371,5 +371,28 @@ left out: too hard to understand):
    open start question (the board hides it while the game is over), so undo restores it too. The controller knows
    only results recorded since the app started, so after a relaunch a result on the board stays.
 
+## Proxy printer (Okay, 2026-11-24, iOS first, Android follows)
+
+Format after piltoverarchive.com/proxies (read from its scripts with REA), in `Redesign/Proxies/`:
+- **PDF** (`ProxyPDF.swift`): cards at 63 × 88 mm, three by three on A4 or US Letter, with 2 mm of white between
+  them (Okay). More than 2.7 mm costs Letter its third row. The grid is centred with at least 5 mm to the edge.
+  Grey 0.2 mm cut marks sit in the margin at every card edge, so the cards stay clean and each pair of marks is
+  one straight cut. The paper follows the region (CLDR's Letter list), with an A4 | Letter switch when printing.
+- **Pictures** (`ProxyPictures.swift`): Riot's CDN sends each picture as a JPEG at print size
+  (`w=1040&h=1040&fit=max&fm=jpg&q=90`, 300 dpi, about 180 KB). The JPEG goes into the PDF unchanged through a
+  small writer of our own; Android's `PdfDocument` would store pictures losslessly. Battlefields are turned a
+  quarter to the left. If any picture fails, no sheet is made and the toast names the card.
+- **Check:** `sh tools/check-proxies/run.sh [folder]` checks the layout, the JPEG frame reader and a live sheet
+  read back with PDFKit. Okay's test print measured right (2026-11-24).
+- **Proxy list** (`ProxyListStore`, `RiftProxySheet`):
+  - Copies (up to 12) go on from a card's Add to deck sheet (Proxy list row with a stepper, under Shortlist).
+  - The Decks table has a Proxy list tile next to Shortlist (the same `FanCell`).
+  - Its sheet is laid out like a deck: the newest card's art in the banner, the deck's gallery or list by type or
+    energy, and Clear. A tap on a card opens its Add to deck sheet.
+  - The print bar at the foot (`ProxyPrintBar`) makes the PDF and opens the share sheet: print, Files, AirDrop.
+- **Planned:**
+  - "Print proxies" on a deck: a checkbox per card, none ticked at first (Okay).
+  - A deck image (PNG) next to the text export, in Riftcount's own style.
+
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

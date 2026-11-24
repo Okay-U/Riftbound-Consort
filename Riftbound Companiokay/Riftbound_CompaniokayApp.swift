@@ -28,6 +28,7 @@ struct Riftbound_CompaniokayApp: App {
     @StateObject private var riftEvents = PlayRiftboundEventsStore()
     @StateObject private var riftFavorites = PlayRiftboundFavorites()
     @StateObject private var shortlist = ShortlistStore()
+    @StateObject private var proxies = ProxyListStore()
 
     var body: some Scene {
         WindowGroup {
@@ -48,6 +49,7 @@ struct Riftbound_CompaniokayApp: App {
                 .environmentObject(riftEvents)
                 .environmentObject(riftFavorites)
                 .environmentObject(shortlist)
+                .environmentObject(proxies)
                 .preferredColorScheme(.dark)
                 .background(trueBlack ? Color.black : Color(.systemBackground))
                 .onAppear {

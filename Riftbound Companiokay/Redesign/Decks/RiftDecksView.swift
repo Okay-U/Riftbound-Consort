@@ -3,7 +3,7 @@
 //  Riftbound Companiokay
 //
 //  The redesign's Decks tab (Android `DecksScreen.kt`, `DecksHome.kt`, mock `DecksMix`): the table of piles
-//  rising in, the new-deck spot and the shortlist, then the all-decks win rate and the last games, both
+//  rising in, the new-deck spot, the shortlist and the proxy list, then the all-decks win rate and the last games, both
 //  growing into the match log; a game opens its review and its edit sheet.
 //
 
@@ -14,6 +14,7 @@ struct RiftDecksView: View {
     @EnvironmentObject private var games: GameRecordStore
     @EnvironmentObject private var cards: CardStore
     @EnvironmentObject private var shortlist: ShortlistStore
+    @EnvironmentObject private var proxies: ProxyListStore
     @EnvironmentObject private var builder: DeckBuilderModel
     @Environment(\.riftPage) private var page
 
@@ -26,6 +27,7 @@ struct RiftDecksView: View {
     @State private var editing: GameRecord?
     @State private var importing = false
     @State private var shortlistShown = false
+    @State private var proxiesShown = false
     @State private var toast: BoardToast?
     @Namespace private var space
 
@@ -108,8 +110,13 @@ struct RiftDecksView: View {
             .toolbar(opened == nil && log == nil && review == nil && builder.draft == nil ? .visible : .hidden, for: .tabBar)
         }
         .onAppear { cards.loadIfNeeded() }
-        // "New deck with this card" in the shortlist's card detail: the builder opens under the shortlist (Android closes it too).
-        .onChange(of: builder.draft != nil) { _, started in if started { shortlistShown = false } }
+        // "New deck with this card" in the shortlist's or the proxy list's card sheet: the builder opened under them (Android closes them too).
+        .onChange(of: builder.draft != nil) { _, started in
+            if started {
+                shortlistShown = false
+                proxiesShown = false
+            }
+        }
         // Every deck's splash ahead, so a deck opens with it rather than with its card first (Okay 2026-10-27).
         .task(id: splashURLs) {
             for url in splashURLs { _ = await ImageCache.shared.image(for: url) }
@@ -138,6 +145,7 @@ struct RiftDecksView: View {
             }
         }
         .sheet(isPresented: $shortlistShown) { RiftShortlistSheet() }
+        .sheet(isPresented: $proxiesShown) { RiftProxySheet() }
     }
 
     @ViewBuilder
@@ -194,7 +202,13 @@ struct RiftDecksView: View {
                                  status: DeckRules.status(deck, cards: index), index: i, hidden: opened?.id == deck.id) { pile in openDeck(deck, from: pile) }
                     }
                     NewDeckCell(index: decks.lists.count) { withAnimation(.rift(0.64)) { builder.start() } }
-                    ShortlistCell(index: decks.lists.count + 1, kept: shortlist.ids.compactMap { index[$0] }) { shortlistShown = true }
+                    let kept = shortlist.ids.compactMap { index[$0] }
+                    FanCell(index: decks.lists.count + 1, title: "Shortlist", symbol: "star", cards: kept,
+                            caption: kept.isEmpty ? "Save cards in the Cards tab" : "\(kept.count) kept in mind",
+                            label: "Shortlist, \(kept.count) cards kept in mind") { shortlistShown = true }
+                    FanCell(index: decks.lists.count + 2, title: "Proxy list", symbol: "printer", cards: proxies.entries.compactMap { index[$0.cardId] },
+                            caption: proxies.entries.isEmpty ? "Add cards in the Cards tab" : "\(proxies.total) to print",
+                            label: "Proxy list, \(proxies.total) cards to print") { proxiesShown = true }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 18)
@@ -353,25 +367,31 @@ private struct NewDeckCell: View {
     }
 }
 
-/// After New deck: the cards kept in mind, the latest three fanned like a hand; a tap lists them all.
-private struct ShortlistCell: View {
+/// After New deck: the shortlist's and the proxy list's tiles, the latest three cards fanned like a hand (or a
+/// dashed frame); a tap lists them all.
+private struct FanCell: View {
     let index: Int
-    let kept: [Card]
+    let title: String
+    /// On the empty frame, and filled in the badge.
+    let symbol: String
+    let cards: [Card]
+    let caption: String
+    let label: String
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 0) {
                 ZStack(alignment: .topTrailing) {
-                    if kept.isEmpty {
+                    if cards.isEmpty {
                         VStack(spacing: 8) {
-                            Image(systemName: "star").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
+                            Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white.opacity(0.75))
                             Text("No cards yet").font(RiftFont.text(12.5, .semibold)).foregroundStyle(.white.opacity(0.75))
                         }
                         .frame(width: 120, height: 168)
                         .background(DashedFrame())
                     } else {
-                        let fan = Array(kept.suffix(3))
+                        let fan = Array(cards.suffix(3))
                         ZStack {
                             ForEach(Array(fan.enumerated()), id: \.element.id) { k, card in
                                 let off = CGFloat(k) - CGFloat(fan.count - 1) / 2
@@ -383,15 +403,15 @@ private struct ShortlistCell: View {
                             }
                         }
                         .frame(width: 120, height: 168)
-                        Image(systemName: "star.fill")
+                        Image(systemName: "\(symbol).fill")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(width: 28, height: 28)
                             .background(RiftColor.you, in: Circle())
                     }
                 }
-                Text("Shortlist").font(RiftFont.display(21)).foregroundStyle(.white).padding(.top, 10)
-                Text(kept.isEmpty ? "Save cards in the Cards tab" : "\(kept.count) kept in mind")
+                Text(title).font(RiftFont.display(21)).foregroundStyle(.white).padding(.top, 10)
+                Text(caption)
                     .font(RiftFont.text(11, .semibold))
                     .foregroundStyle(.white.opacity(0.62))
                     .padding(.top, 4)
@@ -403,7 +423,7 @@ private struct ShortlistCell: View {
         }
         .buttonStyle(PressScale(scale: 0.97))
         .modifier(CellIn(index: index))
-        .accessibilityLabel("Shortlist, \(kept.count) cards kept in mind")
+        .accessibilityLabel(label)
     }
 }
 
