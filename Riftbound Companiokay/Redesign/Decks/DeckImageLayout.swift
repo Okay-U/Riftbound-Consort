@@ -4,7 +4,7 @@
 //
 //  Where the deck image (Okay's draft "Stapel", 2026-11-25) puts its piles: the main deck sorted by energy,
 //  the runes behind a divider right after it, the sideboard below, every pile the same size. The piles
-//  shrink when the right column would run into the footer. Foundation only, so tools/check-decks checks it.
+//  shrink when the right column would run off the image. Foundation only, so tools/check-decks checks it.
 //
 
 import Foundation
@@ -24,8 +24,8 @@ nonisolated struct DeckImageLayout: Sendable {
 
     /// The image, in pixels.
     static let size = CGSize(width: 1920, height: 1080)
-    /// The right column: its width, and the height from its top (62) to just above the footer.
-    static let column = CGSize(width: 1060, height: 948)
+    /// The right column: its width, and the height from its top (62) to 52 above the bottom edge.
+    static let column = CGSize(width: 1060, height: 966)
     static let gap = CGSize(width: 22, height: 34)
     /// The runes' divider: the line and the space behind it.
     static let divider: CGFloat = 23

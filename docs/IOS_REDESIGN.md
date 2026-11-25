@@ -401,7 +401,9 @@ Format after piltoverarchive.com/proxies (read from its scripts with REA), in `R
    - Right: every card as a pile with a green count chip, the main deck by energy, the rune cards as piles right
      after it behind a divider, the sideboard below in the same size (Okay).
    - No copy is darkened (Okay), and a pile shows three copies at most.
-   - The piles shrink when a crowded deck would run into the footer.
+   - The labels carry no counts and there is no footer line (Okay); the chips give the counts. The chosen
+     champion lies further right, so about three quarters of the legend shows (Okay).
+   - The piles shrink when a crowded deck would run off the image.
    - `DeckImageLayout` places the piles and is checked by `tools/check-decks`. `DeckImage` draws the picture,
      and `DeckImageMaker` loads the pictures through the image cache, renders once with ImageRenderer and writes
      the file.

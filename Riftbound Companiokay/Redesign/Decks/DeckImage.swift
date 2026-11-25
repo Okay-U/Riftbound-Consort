@@ -26,6 +26,8 @@ struct DeckImage: View {
     static let pileWidth: CGFloat = 100
     static let heroWidth: CGFloat = 230
     static let fieldSize = CGSize(width: 178, height: 127)
+    /// How far right of the legend the chosen champion lies: about three quarters of the legend shows (Okay).
+    static let championShift: CGFloat = 175
 
     static func url(_ card: Card, width: CGFloat) -> URL? { CardStyle.imageURL(card, widthPoints: width, scale: 2) }
 
@@ -48,7 +50,6 @@ struct DeckImage: View {
             splash
             left.padding(.leading, 64).padding(.top, 56)
             right.padding(.leading, 800).padding(.top, 62)
-            footer
         }
         .frame(width: DeckImageLayout.size.width, height: DeckImageLayout.size.height)
         .environment(\.colorScheme, .dark)
@@ -124,16 +125,16 @@ struct DeckImage: View {
                     .background(RiftColor.you, in: RoundedRectangle(cornerRadius: size.width * 0.05 + 3))
                     .shadow(color: .black.opacity(0.8), radius: 20, y: 14)
                     .rotationEffect(.degrees(5))
-                    .padding(.leading, 117)
+                    .padding(.leading, Self.championShift - 3)
                     .padding(.top, -3)
                 Text("CHOSEN CHAMPION")
                     .caps(12, tracking: 0.16)
                     .foregroundStyle(RiftColor.you)
-                    .padding(.leading, 150)
+                    .padding(.leading, Self.championShift + 30)
                     .padding(.top, size.height + 40)
             }
         }
-        .frame(width: size.width + 120, height: size.height + 20, alignment: .topLeading)
+        .frame(width: size.width + Self.championShift, height: size.height + 20, alignment: .topLeading)
     }
 
     private var fields: some View {
@@ -156,23 +157,18 @@ struct DeckImage: View {
 
     // MARK: - Right
 
+    /// The labels carry no counts: the chips say them (Okay).
     private var right: some View {
         let layout = DeckImageLayout(deck: deck, cards: content.cards)
-        let runes = DeckRules.total(deck.runes)
-        let mainLabel = "Main deck · \(DeckRules.total(deck.mainDeck))" + (runes > 0 ? " · Runes · \(runes)" : "")
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(mainLabel.uppercased())
-                Spacer()
-                Text("SORTED BY ENERGY")
-            }
-            .caps(15, tracking: 0.16)
-            .foregroundStyle(.white.opacity(0.62))
-            .frame(height: 18)
+            Text("MAIN DECK")
+                .caps(15, tracking: 0.16)
+                .foregroundStyle(.white.opacity(0.62))
+                .frame(height: 18)
             rows(layout.main, width: layout.pileWidth).padding(.top, 40)
             if !layout.side.isEmpty {
                 Rectangle().fill(.white.opacity(0.12)).frame(height: 1).padding(.top, 44)
-                Text("SIDEBOARD · \(DeckRules.total(deck.sideDeck))")
+                Text("SIDEBOARD")
                     .caps(15, tracking: 0.16)
                     .foregroundStyle(.white.opacity(0.62))
                     .frame(height: 18)
@@ -227,19 +223,6 @@ struct DeckImage: View {
     }
 
     // MARK: - Pieces
-
-    private var footer: some View {
-        let cards = DeckRules.total(deck.mainDeck) + (deck.champion == nil ? 0 : 1)
-        let runes = DeckRules.total(deck.runes)
-        let fields = deck.battlefields.count
-        let text = "\(cards) \(cards == 1 ? "card" : "cards") · \(runes) \(runes == 1 ? "rune" : "runes") · \(fields) \(fields == 1 ? "battlefield" : "battlefields")"
-        return Text(text.uppercased())
-            .caps(13, tracking: 0.16)
-            .foregroundStyle(.white.opacity(0.45))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .padding(.trailing, 60)
-            .padding(.bottom, 38)
-    }
 
     /// The card's picture, or its name on a dark card when it has none.
     private func picture(_ card: Card?, size: CGSize, loadWidth: CGFloat) -> some View {

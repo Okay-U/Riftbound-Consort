@@ -364,43 +364,64 @@ struct ExportSheet: View {
     var body: some View {
         let text = DeckTextFormat.export(deck: deck, cardPool: pool).trimmingCharacters(in: .whitespacesAndNewlines)
         let shape = RoundedRectangle(cornerRadius: 16)
-        RiftSheet(title: "Export \(deck.name)") {
-            SheetLead(text: "Plain text that the Riftcount import and most deck sites read, or the deck as an image to post.").padding(.bottom, 12)
-            ScrollView {
-                Text(text.isEmpty ? "This deck is empty." : text)
-                    .font(.system(size: 12, design: .monospaced))
-                    .lineSpacing(6)
-                    .foregroundStyle(.white.opacity(0.86))
-                    .textSelection(.enabled)
+        // The text scrolls, the buttons stay at the foot: at half height they sat below the fold (Okay 2026-11-25).
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SheetLead(text: "Plain text that the Riftcount import and most deck sites read, or the deck as an image to post.")
+                            .padding(.bottom, 12)
+                        Text(text.isEmpty ? "This deck is empty." : text)
+                            .font(.system(size: 12, design: .monospaced))
+                            .lineSpacing(6)
+                            .foregroundStyle(.white.opacity(0.86))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background(Color(hex: "0A0A0A"), in: shape)
+                            .overlay(shape.stroke(.white.opacity(0.1), lineWidth: 1))
+                    }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
+                    .padding(16)
+                }
+                buttons(text)
             }
-            .frame(maxHeight: 300)
-            .background(Color(hex: "0A0A0A"), in: shape)
-            .overlay(shape.stroke(.white.opacity(0.1), lineWidth: 1))
-            WideButton(text: "Copy text", fill: RiftColor.you, ink: .black, enabled: !text.isEmpty) {
-                UIPasteboard.general.string = text
-                Haptics.success()
-                onCopied()
-                dismiss()
-            }
-            .padding(.top, 12)
-            WideButton(text: imageLabel, enabled: loading == nil && !text.isEmpty) {
-                Task { await shareImage() }
-            }
-            .padding(.top, 10)
-            if let problem {
-                Text(problem).font(RiftFont.text(12.5)).foregroundStyle(RiftColor.danger).padding(.top, 8)
-            }
+            .navigationTitle("Export \(deck.name)")
+            .navigationBarTitleDisplayMode(.inline)
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .sheet(item: $file) { file in
             ActivityView(items: [file.url]).presentationDetents([.medium, .large])
         }
     }
 
+    private func buttons(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                WideButton(text: "Copy text", fill: RiftColor.you, ink: .black, enabled: !text.isEmpty) {
+                    UIPasteboard.general.string = text
+                    Haptics.success()
+                    onCopied()
+                    dismiss()
+                }
+                WideButton(text: imageLabel, enabled: loading == nil && !text.isEmpty) {
+                    Task { await shareImage() }
+                }
+            }
+            if let problem {
+                Text(problem).font(RiftFont.text(12.5)).foregroundStyle(RiftColor.danger)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1) }
+    }
+
     private var imageLabel: String {
         guard let loading else { return "Share as image" }
-        return "Loading pictures · \(loading.done) of \(loading.total)"
+        return "Loading \(loading.done) of \(loading.total)"
     }
 
     private func shareImage() async {
