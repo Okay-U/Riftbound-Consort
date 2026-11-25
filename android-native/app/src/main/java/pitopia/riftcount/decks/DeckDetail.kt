@@ -183,7 +183,7 @@ private fun Hero(
                     Spacer(Modifier.width(8.dp))
                     DarkIcon(DeckIcons.Print, "Print proxies") { onTool(DeckTool.Print, null) }
                     Spacer(Modifier.width(8.dp))
-                    DarkIcon(DeckIcons.Export, "Export as text") { onTool(DeckTool.Export, null) }
+                    DarkIcon(DeckIcons.Export, "Export as text or image") { onTool(DeckTool.Export, null) }
                 }
             }
             Spacer(Modifier.weight(1f))

@@ -518,6 +518,18 @@ Package `proxies`, the same sheet iOS prints:
   - It loads the pictures four at a time, writes the PDF to cache/shared/Proxies and opens the share sheet through
     the new FileProvider (`${applicationId}.files`, `res/xml/shared_files.xml`, `platform/Share.kt`).
   - It sits in the new pinned `footer` slot of `Sheet`, which stays at the sheet's foot while the content scrolls.
+- **Deck image** (Okay's draft "Stapel", 2026-11-25): Export's "Share as image" makes the 1920 × 1080 PNG iOS makes.
+  - `DeckImageLayout` ports the iOS piles' layout. `DeckImageLayoutTest` checks the same numbers as iOS
+    check-decks: the draft deck stays at width 100 and height 861, 39 singles shrink to 76.
+  - `DeckImage` draws with android.graphics onto a bitmap, with no window and no Compose:
+    - The splash, faded by black gradients over the black page; the legend's glow when there is none.
+    - Name, legend runes, the tilted legend and champion pair with the green ring, the battlefields.
+    - The piles with their green chips, and the runes behind a divider. No counts on the labels and no footer
+      (Okay).
+  - `DeckImageMaker` loads the pictures through `CardImages`, renders on `Dispatchers.Default` and shares the PNG
+    through `Share`.
+  - The Export sheet's buttons, Copy text and Share as image, sit side by side in the pinned footer (Okay's iOS
+    finding).
 
 ## Open points
 - 4-player scoreboard has no mock; derived in phase 1, Okay judges it.

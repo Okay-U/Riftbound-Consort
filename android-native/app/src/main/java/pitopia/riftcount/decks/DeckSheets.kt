@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,8 +60,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import android.util.Log
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import pitopia.riftcount.platform.Haptic
+import pitopia.riftcount.platform.Share
+import pitopia.riftcount.platform.haptic
 import pitopia.riftcount.cards.Card
 import pitopia.riftcount.cards.CardStyle
 import pitopia.riftcount.cards.SearchField
@@ -321,29 +327,69 @@ fun FieldsSheet(deck: Decklist, pool: List<Card>, onToggle: (Card) -> Boolean, o
     }
 }
 
-/** The deck as text for other deck sites and the import. */
+/** The deck as text for other deck sites and the import, or as an image to share ([DeckImage]). */
 @Composable
 fun ExportSheet(deck: Decklist, index: Map<String, Card>, onCopied: () -> Unit, onDismiss: () -> Unit) {
     val text = remember(deck) { DeckText.export(deck, index) }
     val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
-    Sheet("Export deck", onDismiss) { close ->
+    val toaster = remember { Toaster() }
+    // Pictures loaded and wanted while the image is being made.
+    var loading by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+
+    fun shareImage() {
+        if (loading != null) return
+        loading = 0 to 0
+        scope.launch {
+            try {
+                val file = DeckImageMaker.make(context, deck, index) { done, total -> loading = done to total }
+                view.haptic(Haptic.Success)
+                Share.send(context, file, "image/png", deck.name)
+            } catch (e: DeckImageMaker.Missing) {
+                view.haptic(Haptic.Warning)
+                toaster.show("No picture for ${e.names.take(2).joinToString()}${if (e.names.size > 2) " …" else ""}. Check the connection and try again.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("DeckImage", "deck image failed", e)
+                view.haptic(Haptic.Warning)
+                toaster.show("The image could not be made. Try again.")
+            } finally {
+                loading = null
+            }
+        }
+    }
+
+    // The text scrolls, the buttons stay at the foot (Okay 2026-11-25: on iOS they sat below the fold).
+    Sheet("Export deck", onDismiss, overlay = { ToastHost(toaster) }, footer = { close ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WideButton("Copy text", Modifier.weight(1f), fill = RiftColors.You, ink = Color.Black, enabled = text.isNotEmpty()) {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(deck.name, text)))
+                    onCopied()
+                    close()
+                }
+            }
+            WideButton(
+                loading?.let { (done, total) -> "Loading $done of $total" } ?: "Share as image", Modifier.weight(1f),
+                enabled = loading == null && text.isNotEmpty(), onClick = ::shareImage,
+            )
+        }
+    }) {
         BasicText("Export ${deck.name}", style = SheetTitle)
-        BasicText("Plain text that the Riftcount import and most deck sites read.", Modifier.padding(top = 4.dp, bottom = 12.dp), style = SheetText)
+        BasicText(
+            "Plain text that the Riftcount import and most deck sites read, or the deck as an image to post.",
+            Modifier.padding(top = 4.dp, bottom = 12.dp),
+            style = SheetText,
+        )
         val shape = RoundedCornerShape(16.dp)
         BasicText(
             text.ifEmpty { "This deck is empty." },
-            Modifier.fillMaxWidth().heightIn(max = 300.dp).background(Color(0xFF0A0A0A), shape).border(1.dp, Color.White.copy(alpha = 0.1f), shape)
-                .verticalScroll(rememberScrollState()).padding(12.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF0A0A0A), shape).border(1.dp, Color.White.copy(alpha = 0.1f), shape).padding(12.dp),
             style = RiftType.Body.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.6.sp, fontWeight = FontWeight.Normal, color = Color.White.copy(alpha = 0.86f)),
         )
-        WideButton("Copy text", Modifier.padding(top = 12.dp).fillMaxWidth(), fill = RiftColors.You, ink = Color.Black, enabled = text.isNotEmpty()) {
-            scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(deck.name, text)))
-                onCopied()
-                close()
-            }
-        }
     }
 }
 
