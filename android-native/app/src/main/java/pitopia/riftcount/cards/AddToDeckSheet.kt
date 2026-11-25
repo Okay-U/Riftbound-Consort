@@ -35,6 +35,8 @@ import pitopia.riftcount.data.DeckRules
 import pitopia.riftcount.data.DeckRules.Slot
 import pitopia.riftcount.data.Decklist
 import pitopia.riftcount.data.DecklistStore
+import pitopia.riftcount.decks.DeckIcons
+import pitopia.riftcount.proxies.ProxyList
 import pitopia.riftcount.platform.Haptic
 import pitopia.riftcount.platform.haptic
 import pitopia.riftcount.ui.common.Pill
@@ -72,6 +74,18 @@ fun AddToDeckSheet(card: Card, decks: DecklistStore, index: Map<String, Card>, o
             view.haptic(Haptic.Tick)
             toaster.show(if (on) "On your shortlist · find it in the builder" else "Off your shortlist")
         }
+        ProxyRow(
+            card,
+            onPlus = {
+                ProxyList.add(card)
+                view.haptic(Haptic.Tick)
+                toaster.show("${ProxyList.count(card.id)} on your proxy list · print it from the Decks tab")
+            },
+            onMinus = {
+                ProxyList.remove(card)
+                view.haptic(Haptic.Undo)
+            },
+        )
         decks.lists.forEach { deck ->
             DeckRow(card, deck, index, onPlus = { plus(deck) }, onMinus = {
                 decks.replace(DeckRules.remove(card, deck, System.currentTimeMillis()))
@@ -114,6 +128,31 @@ private fun ShortlistRow(card: Card, onToggled: (Boolean) -> Unit) {
             if (on) "Saved" else "Save", { onToggled(Shortlist.toggle(card.id)) }, Modifier.height(36.dp),
             fill = if (on) RiftColors.You else Color.White.copy(alpha = 0.12f), ink = if (on) Color.Black else Color.White,
         )
+    }
+}
+
+/** Copies to print as proxies, from the Decks tab's Proxy list (Okay 2026-11-24). */
+@Composable
+private fun ProxyRow(card: Card, onPlus: () -> Unit, onMinus: () -> Unit) {
+    val count = ProxyList.count(card.id)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(44.dp).background(if (count > 0) RiftColors.You else Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(DeckIcons.Print, null, colorFilter = ColorFilter.tint(if (count > 0) Color.Black else Color.White))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            BasicText("Proxy list", style = RiftType.Body.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White), maxLines = 1)
+            BasicText(
+                "Print it from the Decks tab · ${ProxyList.total} on it",
+                style = RiftType.Body.copy(fontSize = 12.5.sp, lineHeight = 16.sp, color = Color.White.copy(alpha = 0.66f)),
+            )
+        }
+        Stepper(count, onMinus, onPlus, "copy", plus = count < ProxyList.MAX_COPIES)
     }
 }
 

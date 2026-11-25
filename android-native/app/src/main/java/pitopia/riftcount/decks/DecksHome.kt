@@ -72,12 +72,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.vector.ImageVector
 import pitopia.riftcount.cards.Card
 import pitopia.riftcount.cards.CardIcons
 import pitopia.riftcount.cards.Shortlist
 import pitopia.riftcount.data.DeckRules
 import pitopia.riftcount.data.Decklist
 import pitopia.riftcount.data.GameRecord
+import pitopia.riftcount.proxies.ProxyList
 import pitopia.riftcount.ui.common.RoundIcon
 import pitopia.riftcount.ui.common.lineIcon
 import pitopia.riftcount.ui.common.softBlur
@@ -100,6 +102,7 @@ object DeckIcons {
     val Clock = lineIcon("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3 2", 22.dp)
     val Check = lineIcon("m5 12 5 5 9-10", 13.dp, 3.4f)
     val Warn = lineIcon("M12 3 2 20h20zM12 10v4M12 17h.01", 18.dp, 2.2f)
+    val Print = lineIcon("M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z", 19.dp)
 }
 
 val Violet = RiftColors.Opponent
@@ -139,6 +142,7 @@ fun DecksHome(
     onOpenDeck: (Decklist, Rect) -> Unit,
     onNewDeck: () -> Unit,
     onShortlist: () -> Unit,
+    onProxies: () -> Unit,
     onImport: () -> Unit,
     onOpenLog: (String, Rect) -> Unit,
     modifier: Modifier = Modifier,
@@ -157,7 +161,10 @@ fun DecksHome(
             }
         }
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val cells = decks.size + 2
+            val cells = decks.size + 3
+            val kept = Shortlist.ids.mapNotNull { index[it] }
+            val proxies = ProxyList.entries.mapNotNull { index[it.cardId] }
+            val toPrint = ProxyList.total
             for (row in 0 until (cells + 1) / 2) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (col in 0..1) {
@@ -166,7 +173,16 @@ fun DecksHome(
                             when {
                                 i < decks.size -> PileCell(decks[i], games, index, i, hidden = decks[i].id == hiddenDeck, onOpenDeck)
                                 i == decks.size -> NewDeckCell(i, onNewDeck)
-                                i == decks.size + 1 -> ShortlistCell(i, index, onShortlist)
+                                i == decks.size + 1 -> FanCell(
+                                    i, kept, "Shortlist", CardIcons.Star, CardIcons.StarFilled,
+                                    if (kept.isEmpty()) "Save cards in the Cards tab" else "${kept.size} kept in mind",
+                                    "Shortlist, ${kept.size} cards kept in mind", onShortlist,
+                                )
+                                i == decks.size + 2 -> FanCell(
+                                    i, proxies, "Proxy list", DeckIcons.Print, DeckIcons.Print,
+                                    if (proxies.isEmpty()) "Add cards in the Cards tab" else "$toPrint to print",
+                                    "Proxy list, $toPrint cards to print", onProxies,
+                                )
                             }
                         }
                     }
@@ -303,24 +319,26 @@ private fun NewDeckCell(i: Int, onClick: () -> Unit) {
     }
 }
 
-/** After New deck: the cards kept in mind, the latest three fanned like a hand (not a pile); a tap lists them all. */
+/**
+ * After New deck: cards kept for later (the shortlist, the proxy list), the latest three fanned like a hand (not a
+ * pile); a tap lists them all.
+ */
 @Composable
-private fun ShortlistCell(i: Int, index: Map<String, Card>, onClick: () -> Unit) {
+private fun FanCell(i: Int, cards: List<Card>, title: String, icon: ImageVector, badge: ImageVector, line: String, label: String, onClick: () -> Unit) {
     val t = rememberCellIn(i)
-    val kept = Shortlist.ids.mapNotNull { index[it] }
     Column(
         Modifier.fillMaxWidth().height(262.dp).cellIn(t).clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Shortlist, ${kept.size} cards kept in mind" }.padding(top = 12.dp),
+            .semantics { contentDescription = label }.padding(top = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(120.dp, 168.dp), contentAlignment = Alignment.Center) {
-            if (kept.isEmpty()) {
+            if (cards.isEmpty()) {
                 Column(Modifier.fillMaxSize().dashedFrame(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Image(CardIcons.Star, null, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.75f)))
+                    Image(icon, null, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.75f)))
                     BasicText("No cards yet", Modifier.padding(top = 8.dp), style = FrameCaption)
                 }
             } else {
-                val fan = kept.takeLast(3)
+                val fan = cards.takeLast(3)
                 val tilePx = with(LocalDensity.current) { 84.dp.roundToPx() }
                 fan.forEachIndexed { k, card ->
                     val off = k - (fan.size - 1) / 2f
@@ -336,13 +354,13 @@ private fun ShortlistCell(i: Int, index: Map<String, Card>, onClick: () -> Unit)
                     ) {}
                 }
                 Box(Modifier.align(Alignment.TopEnd).size(28.dp).background(RiftColors.You, CircleShape), contentAlignment = Alignment.Center) {
-                    Image(CardIcons.StarFilled, null, Modifier.size(15.dp), colorFilter = ColorFilter.tint(Color.Black))
+                    Image(badge, null, Modifier.size(15.dp), colorFilter = ColorFilter.tint(Color.Black))
                 }
             }
         }
         Spacer(Modifier.height(10.dp))
-        BasicText("Shortlist", style = CellTitle)
-        BasicText(if (kept.isEmpty()) "Save cards in the Cards tab" else "${kept.size} kept in mind", Modifier.padding(top = 4.dp), style = CellLine)
+        BasicText(title, style = CellTitle)
+        BasicText(line, Modifier.padding(top = 4.dp), style = CellLine)
     }
 }
 

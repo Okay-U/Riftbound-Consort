@@ -32,6 +32,8 @@ import pitopia.riftcount.data.Decklist
 import pitopia.riftcount.data.DecklistStore
 import pitopia.riftcount.data.GameRecord
 import pitopia.riftcount.data.GameRecordStore
+import pitopia.riftcount.proxies.DeckProxySheet
+import pitopia.riftcount.proxies.ProxySheet
 import pitopia.riftcount.score.LegendArt
 import pitopia.riftcount.ui.common.ToastHost
 import pitopia.riftcount.ui.common.Toaster
@@ -66,6 +68,7 @@ fun DecksScreen(ui: DecksUi, decks: DecklistStore, games: GameRecordStore, cards
     var importing by remember { mutableStateOf(false) }
     var builderShown by remember { mutableStateOf(false) }
     var shortlistShown by remember { mutableStateOf(false) }
+    var proxiesShown by remember { mutableStateOf(false) }
 
     LaunchedEffect(ui.draft != null) { builderShown = ui.draft != null }
     val overlay = detailShown || logShown || builderShown
@@ -156,6 +159,7 @@ fun DecksScreen(ui: DecksUi, decks: DecklistStore, games: GameRecordStore, cards
             onOpenDeck = ::openDeck,
             onNewDeck = { ui.startBuilder() },
             onShortlist = { shortlistShown = true },
+            onProxies = { proxiesShown = true },
             onImport = { importing = true },
             onOpenLog = { tile, from -> openLog(null, from, tile) },
             modifier = Modifier.graphicsLayer { alpha = awayAlpha; scaleX = awayScale; scaleY = awayScale },
@@ -229,6 +233,7 @@ fun DecksScreen(ui: DecksUi, decks: DecklistStore, games: GameRecordStore, cards
                 },
             ) { sheet = null }
             DeckTool.Issues -> IssuesSheet(open, index) { sheet = null }
+            DeckTool.Print -> DeckProxySheet(open, index) { sheet = null }
             DeckTool.Log, null -> Unit
         }
     }
@@ -253,6 +258,12 @@ fun DecksScreen(ui: DecksUi, decks: DecklistStore, games: GameRecordStore, cards
             shortlistShown = false
             ui.startBuilder(card)
         }) { shortlistShown = false }
+    }
+    if (proxiesShown) {
+        ProxySheet(index, decks, onNewDeck = { card ->
+            proxiesShown = false
+            ui.startBuilder(card)
+        }) { proxiesShown = false }
     }
     if (importing) {
         ImportDialog(pool, onImport = { parsed ->

@@ -74,9 +74,20 @@ private fun typeLabel(type: String) = when (type) {
     else -> type.replaceFirstChar { it.titlecase() }
 }
 
-/** The deck detail's piles: group headers with their counts, then three cards to a row (or [list] rows), the copies on each. */
+/**
+ * The deck detail's piles: group headers with their counts, then three cards to a row (or [list] rows), the copies on
+ * each. With [onTap] a card is a button (the proxy list opens its Add to deck sheet).
+ */
 @Composable
-fun PileGallery(entries: List<DecklistEntry>, index: Map<String, Card>, byEnergy: Boolean, championId: String?, list: Boolean, modifier: Modifier = Modifier) {
+fun PileGallery(
+    entries: List<DecklistEntry>,
+    index: Map<String, Card>,
+    byEnergy: Boolean,
+    championId: String?,
+    list: Boolean,
+    modifier: Modifier = Modifier,
+    onTap: ((Card) -> Unit)? = null,
+) {
     // A card the list no longer knows still shows, as its name on a blank face.
     val cards = entries.map { (index[it.cardId] ?: Card(id = it.cardId, name = it.cardName)) to it.count }
     val tilePx = LocalWindowInfo.current.containerSize.width / COLUMNS
@@ -87,13 +98,23 @@ fun PileGallery(entries: List<DecklistEntry>, index: Map<String, Card>, byEnergy
                 GroupLabel("${group.sumOf { it.second }}")
             }
             if (list) {
-                group.forEach { (card, count) -> CardRow(DecklistEntry(card.id, card.name, count), index[card.id], card.id == championId) }
+                group.forEach { (card, count) ->
+                    val row = @Composable { CardRow(DecklistEntry(card.id, card.name, count), index[card.id], card.id == championId) }
+                    if (onTap == null) row() else Pressable({ onTap(card) }, pressedScale = 0.98f, label = "Open ${card.name}") { row() }
+                }
             } else group.chunked(COLUMNS).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (card, count) ->
-                        CardTile(card, tilePx, Modifier.weight(1f)) {
-                            CountBadge(count, filled = false)
-                            if (card.id == championId) ChampTag()
+                        val tile = @Composable { m: Modifier ->
+                            CardTile(card, tilePx, m) {
+                                CountBadge(count, filled = false)
+                                if (card.id == championId) ChampTag()
+                            }
+                        }
+                        if (onTap == null) {
+                            tile(Modifier.weight(1f))
+                        } else {
+                            Pressable({ onTap(card) }, Modifier.weight(1f), pressedScale = 0.96f, label = "Open ${card.name}") { tile(Modifier.fillMaxWidth()) }
                         }
                     }
                     repeat(COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
