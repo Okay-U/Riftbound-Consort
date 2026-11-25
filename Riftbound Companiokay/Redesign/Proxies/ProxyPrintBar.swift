@@ -61,7 +61,7 @@ struct ProxyPrintBar: View {
         do {
             let pictures = try await ProxyPictures.load(cards) { loaded = $0 }
             let pdf = ProxyPDF.make(cards.compactMap { pictures[$0.id] }, paper: paper, title: title)
-            file = SharedFile(url: try write(pdf))
+            file = try SharedFile.write(pdf, folder: "Proxies", name: title, ext: "pdf")
             Haptics.success()
         } catch let missing as ProxyPictures.Missing {
             Haptics.error()
@@ -72,32 +72,4 @@ struct ProxyPrintBar: View {
             onError("The sheet could not be saved: \(error.localizedDescription)")
         }
     }
-
-    /// The PDF in a folder of its own in the temporary directory, the last sheet replaced.
-    private func write(_ pdf: Data) throws -> URL {
-        let files = FileManager.default
-        let folder = files.temporaryDirectory.appendingPathComponent("Proxies", isDirectory: true)
-        if files.fileExists(atPath: folder.path) { try files.removeItem(at: folder) }
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = title.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
-        let url = folder.appendingPathComponent(name).appendingPathExtension("pdf")
-        try pdf.write(to: url, options: .atomic)
-        return url
-    }
-}
-
-private struct SharedFile: Identifiable {
-    let url: URL
-    var id: URL { url }
-}
-
-/// The system share sheet for files.
-private struct ActivityView: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

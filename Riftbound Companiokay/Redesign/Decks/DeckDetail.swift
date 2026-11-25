@@ -150,7 +150,7 @@ struct RiftDeckDetail: View {
                     Spacer()
                     DarkIcon(symbol: "pencil", label: "Rename, edit or delete the deck") { onTool(.menu) }
                     DarkIcon(symbol: "printer", label: "Print proxies") { onTool(.print) }
-                    DarkIcon(symbol: "square.and.arrow.up", label: "Export as text") { onTool(.export) }
+                    DarkIcon(symbol: "square.and.arrow.up", label: "Export as text or image") { onTool(.export) }
                 }
                 .riseIn(shown, delay: 0.22)
                 Spacer(minLength: 8)

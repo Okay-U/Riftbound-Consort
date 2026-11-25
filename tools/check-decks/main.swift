@@ -320,4 +320,27 @@ do {
     check(back.legend == legacy.legend && back.battlefields == legacy.battlefields && back.runes == legacy.runes, "unchanged")
 }
 
+// The deck image's piles (DeckImageLayout): Okay's draft deck, a crowded one, an empty one.
+do {
+    typealias L = DeckImageLayout
+    func piles(_ counts: [Int], _ tag: String) -> [L.Pile] { counts.enumerated().map { L.Pile(id: "\(tag)\($0.offset)", count: $0.element) } }
+    let sand = L(main: piles([2, 2, 3, 2, 1, 3, 2, 3, 3, 2, 2, 1, 3, 2, 2, 3, 3], "m"), runes: piles([7, 5], "r"), side: piles([2, 1, 2, 1, 1, 1], "s"))
+    check(sand.pileWidth == 100, "the draft's size")
+    check(sand.main.map(\.count) == [8, 8, 2], "rows of 8, then the last card with the runes")
+    check(sand.main.last?.last == .runes(piles([7, 5], "r")), "the runes in one group after the main deck")
+    check(sand.side.map(\.count) == [6], "the sideboard in one row")
+    check(sand.height == 861 && sand.height <= L.column.height, "the draft's height")
+    check(L.size(L.Pile(id: "r", count: 7), 100).height == L.size(L.Pile(id: "x", count: 3), 100).height, "seven runes as tall as a playset")
+
+    let crowded = L(main: piles(Array(repeating: 1, count: 39), "m"), runes: piles([6, 6], "r"), side: piles(Array(repeating: 1, count: 8), "s"))
+    check(crowded.pileWidth == 76 && crowded.height <= L.column.height, "39 singles shrink until they fit")
+    for row in crowded.main + crowded.side {
+        let used = row.reduce(0) { $0 + L.size($1, crowded.pileWidth).width } + L.gap.width * CGFloat(row.count - 1)
+        check(used <= L.column.width, "every row stays in the column")
+    }
+
+    let none = L(main: [], runes: [], side: [])
+    check(none.main.isEmpty && none.side.isEmpty && none.pileWidth == 100, "an empty deck")
+}
+
 print("deck rules ok (\(checks) checks)")

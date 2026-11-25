@@ -394,7 +394,19 @@ Format after piltoverarchive.com/proxies (read from its scripts with REA), in `R
   proxies". Every card is listed by zone (legend, chosen champion, battlefields, main deck, sideboard, runes) as a
   pick row with its picture. Nothing is ticked at first (Okay); All and None set every tick. A ticked card prints
   as many copies as the deck holds, through the same print bar.
-- **Planned:** a deck image (PNG) next to the text export, in Riftcount's own style.
+- **Deck image** (Okay chose the "Stapel" draft, 2026-11-25): Export's "Share as image" makes a 1920 × 1080 PNG
+  in Riftcount's own style and opens the share sheet.
+   - Left: the legend's splash (as in the deck banner) fading out to the right, the deck's name, the legend's
+     runes with its name, the legend and the chosen champion as a tilted pair (green ring), the battlefields.
+   - Right: every card as a pile with a green count chip, the main deck by energy, the rune cards as piles right
+     after it behind a divider, the sideboard below in the same size (Okay).
+   - No copy is darkened (Okay), and a pile shows three copies at most.
+   - The piles shrink when a crowded deck would run into the footer.
+   - `DeckImageLayout` places the piles and is checked by `tools/check-decks`. `DeckImage` draws the picture,
+     and `DeckImageMaker` loads the pictures through the image cache, renders once with ImageRenderer and writes
+     the file.
+   - A card picture that does not load stops the image with a message; a missing splash falls back to the
+     legend's glow.
 
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

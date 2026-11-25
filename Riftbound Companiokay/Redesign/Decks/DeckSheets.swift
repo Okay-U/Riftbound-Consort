@@ -349,18 +349,23 @@ struct FieldsSheet: View {
 
 // MARK: - Export
 
-/// The deck as text for other deck sites and the import.
+/// The deck as text for other deck sites and the import, or as an image to share (DeckImage).
 struct ExportSheet: View {
     let deck: Decklist
     let pool: [Card]
+    let cards: [String: Card]
     let onCopied: () -> Void
     @Environment(\.dismiss) private var dismiss
+    /// Pictures loaded and wanted while the image is being made.
+    @State private var loading: (done: Int, total: Int)?
+    @State private var file: SharedFile?
+    @State private var problem: String?
 
     var body: some View {
         let text = DeckTextFormat.export(deck: deck, cardPool: pool).trimmingCharacters(in: .whitespacesAndNewlines)
         let shape = RoundedRectangle(cornerRadius: 16)
         RiftSheet(title: "Export \(deck.name)") {
-            SheetLead(text: "Plain text that the Riftcount import and most deck sites read.").padding(.bottom, 12)
+            SheetLead(text: "Plain text that the Riftcount import and most deck sites read, or the deck as an image to post.").padding(.bottom, 12)
             ScrollView {
                 Text(text.isEmpty ? "This deck is empty." : text)
                     .font(.system(size: 12, design: .monospaced))
@@ -380,6 +385,39 @@ struct ExportSheet: View {
                 dismiss()
             }
             .padding(.top, 12)
+            WideButton(text: imageLabel, enabled: loading == nil && !text.isEmpty) {
+                Task { await shareImage() }
+            }
+            .padding(.top, 10)
+            if let problem {
+                Text(problem).font(RiftFont.text(12.5)).foregroundStyle(RiftColor.danger).padding(.top, 8)
+            }
+        }
+        .sheet(item: $file) { file in
+            ActivityView(items: [file.url]).presentationDetents([.medium, .large])
+        }
+    }
+
+    private var imageLabel: String {
+        guard let loading else { return "Share as image" }
+        return "Loading pictures · \(loading.done) of \(loading.total)"
+    }
+
+    private func shareImage() async {
+        guard loading == nil else { return }
+        problem = nil
+        loading = (0, 0)
+        defer { loading = nil }
+        do {
+            file = try await DeckImageMaker.make(deck, cards: cards) { loading = ($0, $1) }
+            Haptics.success()
+        } catch let missing as DeckImageMaker.Missing {
+            Haptics.error()
+            let names = missing.names.prefix(2).joined(separator: ", ") + (missing.names.count > 2 ? " …" : "")
+            problem = "No picture for \(names). Check the connection and try again."
+        } catch {
+            Haptics.error()
+            problem = "The image could not be made. Try again."
         }
     }
 }

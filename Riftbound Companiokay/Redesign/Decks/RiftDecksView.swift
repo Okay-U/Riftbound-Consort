@@ -156,7 +156,7 @@ struct RiftDecksView: View {
         case .stats: StatsSheet(deck: deck, cards: index)
         case .issues: IssuesSheet(deck: deck, cards: index)
         case .print: DeckProxySheet(deck: deck, cards: index)
-        case .export: ExportSheet(deck: deck, pool: cards.allCards) { toast = BoardToast(text: "Deck list copied") }
+        case .export: ExportSheet(deck: deck, pool: cards.allCards, cards: index) { toast = BoardToast(text: "Deck list copied") }
         case .champion:
             ChampionSheet(deck: deck, cards: index, pool: cards.allCards) { champion in
                 decks.replace(DeckEdits.champion(deck, champion, at: Date()))
