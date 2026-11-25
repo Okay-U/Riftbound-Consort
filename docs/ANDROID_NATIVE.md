@@ -495,6 +495,30 @@ are: on iOS an open question shows again once the dice roll closes, and `xp` has
 platform (nothing records XP after a result). Checked: the Won/Lost/Reset rows beyond the half's edge take taps
 (Compose 1.11 hit-tests children outside their parent).
 
+## Proxy printer (Okay 2026-11-24, after iOS; see IOS_REDESIGN.md "Proxy printer")
+
+Package `proxies`, the same sheet iOS prints:
+- **PDF:** `ProxyPdf` is a port of `ProxyPDF.swift` with the same numbers.
+  - Cards are 63 × 88 mm, three by three, with 2 mm of white between them; the grid is centred.
+  - Cut marks are grey, 0.2 mm, only in the margin. Battlefields are turned a quarter to the left.
+  - Riot's CDN JPEG (1040 px, q 90) goes in unchanged, through a small writer of its own: `PdfDocument` would store
+    every picture losslessly.
+  - `ProxyPdfTest` runs iOS check-proxies' checks: layout, cut marks, paper by region, JPEG frames, print URL, and
+    the cross-reference table byte by byte.
+- **Proxy list:** `ProxyList` keeps up to 12 copies a card in prefs `native.proxyList`.
+  - Its row in `AddToDeckSheet` sits under the shortlist, with a stepper.
+  - The Decks table shows it as a fanned tile next to Shortlist; `FanCell` serves both.
+  - `ProxySheet` is laid out like a deck: art banner, gallery or list, type or energy. A tap on a card opens its Add
+    to deck sheet. It also has Clear (tap twice) and the print bar.
+- **Deck:** a printer icon in the banner, between the pencil and Export, opens `DeckProxySheet`.
+  - Cards are listed by zone as pick rows, nothing ticked at first (Okay); All and None set every tick.
+  - A ticked card prints as many copies as the deck holds.
+- **Print bar** (`ProxyPrintBar`):
+  - A4 or Letter by region, saved in `native.proxyPaper`.
+  - It loads the pictures four at a time, writes the PDF to cache/shared/Proxies and opens the share sheet through
+    the new FileProvider (`${applicationId}.files`, `res/xml/shared_files.xml`, `platform/Share.kt`).
+  - It sits in the new pinned `footer` slot of `Sheet`, which stays at the sheet's foot while the content scrolls.
+
 ## Open points
 - 4-player scoreboard has no mock; derived in phase 1, Okay judges it.
 - The mocks end a game automatically at 8 (with the conquer check); iOS has manual Won/Lost. The build

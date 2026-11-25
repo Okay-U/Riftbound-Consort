@@ -34,7 +34,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -56,17 +58,28 @@ import pitopia.riftcount.ui.theme.RiftEase
 private val SheetShape = RoundedCornerShape(28.dp)
 private val Sink = CubicBezierEasing(0.4f, 0f, 1f, 1f)
 
+/** The pull handle at the sheet's top. */
+@Composable
+private fun ColumnScope.Grabber() {
+    Box(
+        Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp).size(40.dp, 4.dp)
+            .background(Color.White.copy(alpha = 0.24f), RoundedCornerShape(2.dp)),
+    )
+}
+
 /**
  * The mocks' bottom sheet: its own window so it covers the tab bar, rises 40dp in (600ms), sinks out (260ms).
  * [content] gets `close`, which plays the exit before [onDismiss]; [overlay] draws above the scrim (toasts).
  * Pulled down from the top of its content it follows the finger and closes past 120dp or on a downward fling,
- * like iOS sheets (Okay, 2026-10-26: only the back button closed it).
+ * like iOS sheets (Okay, 2026-10-26: only the back button closed it). A [footer] (a print bar, the export
+ * buttons) stays at the sheet's foot while the content scrolls above it.
  */
 @Composable
 fun Sheet(
     label: String,
     onDismiss: () -> Unit,
     overlay: @Composable BoxScope.() -> Unit = {},
+    footer: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     val t = remember { Animatable(0f) }
@@ -120,22 +133,35 @@ fun Sheet(
                 Modifier.fillMaxSize().graphicsLayer { alpha = t.value }.background(Color.Black.copy(alpha = 0.62f))
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = close),
             )
-            Column(
-                Modifier.align(Alignment.BottomCenter).statusBarsPadding().navigationBarsPadding().imePadding()
-                    .padding(10.dp).fillMaxWidth()
-                    .graphicsLayer { alpha = t.value; translationY = pulled + 40.dp.toPx() * (1f - t.value) }
-                    .background(RiftColors.Sheet, SheetShape).border(1.dp, Color.White.copy(alpha = 0.12f), SheetShape)
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .semantics { paneTitle = label }
-                    .nestedScroll(pull)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
-            ) {
-                Box(
-                    Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp).size(40.dp, 4.dp)
-                        .background(Color.White.copy(alpha = 0.24f), RoundedCornerShape(2.dp)),
-                )
-                content(close)
+            val frame = Modifier.align(Alignment.BottomCenter).statusBarsPadding().navigationBarsPadding().imePadding()
+                .padding(10.dp).fillMaxWidth()
+                .graphicsLayer { alpha = t.value; translationY = pulled + 40.dp.toPx() * (1f - t.value) }
+                .background(RiftColors.Sheet, SheetShape).border(1.dp, Color.White.copy(alpha = 0.12f), SheetShape)
+                .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                .semantics { paneTitle = label }
+            if (footer == null) {
+                Column(
+                    frame.nestedScroll(pull).verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
+                ) {
+                    Grabber()
+                    content(close)
+                }
+            } else {
+                Column(frame) {
+                    Column(
+                        Modifier.weight(1f, fill = false).nestedScroll(pull).verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
+                    ) {
+                        Grabber()
+                        content(close)
+                    }
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .drawBehind { drawRect(Color.White.copy(alpha = 0.08f), size = Size(size.width, 1.dp.toPx())) }
+                            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
+                    ) { footer(close) }
+                }
             }
             overlay()
         }

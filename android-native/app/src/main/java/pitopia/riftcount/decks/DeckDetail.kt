@@ -83,7 +83,7 @@ import pitopia.riftcount.ui.theme.RiftEase
 import pitopia.riftcount.ui.theme.RiftType
 
 /** What the detail's buttons open. */
-enum class DeckTool { Hand, Odds, Stats, Log, Export, Champion, Fields, Menu, Issues }
+enum class DeckTool { Hand, Odds, Stats, Log, Export, Champion, Fields, Menu, Issues, Print }
 
 private val FlyBack = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)
 private val HeroHeight = 250.dp
@@ -180,6 +180,8 @@ private fun Hero(
                     DarkIcon(DeckIcons.Back, "Back to the table", onClose)
                     Spacer(Modifier.weight(1f))
                     DarkIcon(DeckIcons.Edit, "Rename, edit or delete the deck") { onTool(DeckTool.Menu, null) }
+                    Spacer(Modifier.width(8.dp))
+                    DarkIcon(DeckIcons.Print, "Print proxies") { onTool(DeckTool.Print, null) }
                     Spacer(Modifier.width(8.dp))
                     DarkIcon(DeckIcons.Export, "Export as text") { onTool(DeckTool.Export, null) }
                 }
