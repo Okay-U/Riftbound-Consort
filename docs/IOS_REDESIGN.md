@@ -371,6 +371,13 @@ left out: too hard to understand):
    open start question (the board hides it while the game is over), so undo restores it too. The controller knows
    only results recorded since the app started, so after a relaunch a result on the board stays.
 
+## Feedback round 12 (Okay, 2026-12-08, both platforms)
+
+After a game the board asks who starts the next one, which is pointless when you have no deck picked: the answer only
+goes into that deck's record. Okay's pick of three options: without a deck of yours, no "Who goes first?" after Next
+game (`ScoreController.startChooser` is -1). The new game starts without it; the seam's dice still pick a starter.
+"You won?", the WIN text and Next game stay as they are.
+
 ## Proxy printer (Okay, 2026-11-24, iOS first, Android follows)
 
 Format after piltoverarchive.com/proxies (read from its scripts with REA), in `Redesign/Proxies/`:

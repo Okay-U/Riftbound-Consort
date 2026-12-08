@@ -119,8 +119,9 @@ final class ScoreController: ObservableObject {
         apply(state.undo(), .undo)
     }
 
-    /// Whose half asks who starts, or -1 (the question goes stale after a while).
-    var startChooser: Int { state.startChooser(at: Date()) }
+    /// Whose half asks who starts, or -1 (the question goes stale after a while). Without a deck of yours it is never
+    /// asked: the answer only feeds that deck's record (Okay, 2026-12-08). The dice in the seam still pick a starter.
+    var startChooser: Int { activeDeck == nil ? -1 : state.startChooser(at: Date()) }
 
     /// The last game's loser goes first or second.
     func pickStart(first: Bool) {
