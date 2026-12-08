@@ -24,6 +24,8 @@ object AppSettings {
     val matchMode = Flag("matchModeEnabled", true)
     /** The legends' splash art behind the scoreboard halves (iOS the same key), off until switched on. */
     val legendArt = Flag("legendArt", false)
+    /** "Ask who goes first" in your deck's setup (iOS the same key): after every game with your deck; on until switched off. */
+    val askWhoStarts = Flag("askWhoStarts", true)
     val didOnboard = Flag("didOnboard", false)
     val didOnboardEvents = Flag("didOnboardEvents", false)
     val didSeeWhatsNew40 = Flag("didSeeWhatsNew40", false)

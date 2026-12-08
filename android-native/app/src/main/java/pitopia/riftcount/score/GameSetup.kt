@@ -69,6 +69,14 @@ fun DeckPickSheet(c: ScoreController, decks: List<Decklist>, index: Map<String, 
             OnOffChip("Going first", c.turnOrder == "first", Color.White, 34.dp) { c.pickTurnOrder("first") }
             OnOffChip("Going second", c.turnOrder == "second", Color.White, 34.dp) { c.pickTurnOrder("second") }
         }
+        // Without a deck the question never comes (Okay, 2026-12-08), so the switch shows with one only.
+        if (c.hasDeck) {
+            Group(Modifier.padding(top = 14.dp)) {
+                ToggleRow("Ask who goes first", SettingsIcons.Ask, "After every game with your deck", divider = false, on = AppSettings.askWhoStarts.on) {
+                    AppSettings.askWhoStarts.on = it
+                }
+            }
+        }
         Spacer(Modifier.height(4.dp))
     }
 }
