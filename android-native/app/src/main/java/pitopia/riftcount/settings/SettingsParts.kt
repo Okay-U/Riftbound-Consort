@@ -92,6 +92,7 @@ object SettingsIcons {
     val Bug = lineIcon("M8 9h8v6a4 4 0 0 1-8 0zM12 9v10M9 5l1.5 2M15 5l-1.5 2M4 12h4M16 12h4M5 17l3-1M19 17l-3-1", 20.dp)
     val Wish = lineIcon("M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z", 20.dp)
     val Share = lineIcon("M12 3v12M7 8l5-5 5 5M5 14v5h14v-5", 20.dp)
+    val Ask = lineIcon("M4 5h16v11H9l-5 4zM10 8.8a2 2 0 1 1 2.8 1.8c-.5.2-.8.6-.8 1.1v.3M12 14h.01", 20.dp)
     val Star = lineIcon("M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z", 20.dp)
     val Coffee = lineIcon("M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3", 20.dp)
     val Shield = lineIcon("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", 20.dp)

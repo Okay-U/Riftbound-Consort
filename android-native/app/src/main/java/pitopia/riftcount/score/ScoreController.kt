@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import pitopia.riftcount.cards.CardStore
+import pitopia.riftcount.data.AppSettings
 import pitopia.riftcount.data.DecklistStore
 import pitopia.riftcount.data.GameRecord
 import pitopia.riftcount.data.GameRecordStore
@@ -124,10 +125,14 @@ class ScoreController(
     }
 
     /**
-     * Whose half asks who starts, or -1 (the question goes stale after a while). Without a deck of yours it is never
-     * asked: the answer only feeds that deck's record (Okay, 2026-12-08). The dice in the seam still pick a starter.
+     * Whose half asks who starts, or -1 (the question goes stale after a while). Only with a deck of yours and
+     * [AppSettings.askWhoStarts] on: the answer only feeds that deck's record (Okay, 2026-12-08). The seam's dice
+     * still pick a starter.
      */
-    fun startChooser(): Int = if (decks.find(deckId) == null) -1 else state.startChooser(now())
+    fun startChooser(): Int = if (hasDeck && AppSettings.askWhoStarts.on) state.startChooser(now()) else -1
+
+    /** A deck of yours is picked and still on the table. */
+    val hasDeck: Boolean get() = decks.find(deckId) != null
 
     /** The last game's loser goes first or second. */
     fun pickStart(first: Boolean) {
