@@ -29,6 +29,8 @@ final class ScoreController: ObservableObject {
     @Published private(set) var turnOrder: String
     /// The game setup sheet a half's name opened.
     @Published var setup: SetupSheet?
+    /// "Ask who goes first" in your deck's setup (Okay, 2026-12-08): after every game with your deck; on until switched off.
+    @Published private(set) var askWhoStarts: Bool
 
     private weak var games: GameRecordStore?
     private weak var decks: DecklistStore?
@@ -45,6 +47,7 @@ final class ScoreController: ObservableObject {
         deckId = defaults.string(forKey: "activeDeckId") ?? ""
         opponent = defaults.string(forKey: "activeOpponent") ?? ""
         turnOrder = defaults.string(forKey: "activeStartedFirst") ?? ""
+        askWhoStarts = defaults.object(forKey: "askWhoStarts") as? Bool ?? true
         state = Self.restore(defaults)
     }
 
@@ -119,9 +122,17 @@ final class ScoreController: ObservableObject {
         apply(state.undo(), .undo)
     }
 
-    /// Whose half asks who starts, or -1 (the question goes stale after a while). Without a deck of yours it is never
-    /// asked: the answer only feeds that deck's record (Okay, 2026-12-08). The dice in the seam still pick a starter.
-    var startChooser: Int { activeDeck == nil ? -1 : state.startChooser(at: Date()) }
+    /// Whose half asks who starts, or -1 (the question goes stale after a while). Only with a deck of yours and
+    /// `askWhoStarts` on: the answer only feeds that deck's record (Okay, 2026-12-08). The seam's dice still pick a starter.
+    var startChooser: Int { hasDeck && askWhoStarts ? state.startChooser(at: Date()) : -1 }
+
+    /// A deck of yours is picked and still on the table.
+    var hasDeck: Bool { activeDeck != nil }
+
+    func setAskWhoStarts(_ on: Bool) {
+        askWhoStarts = on
+        defaults.set(on, forKey: "askWhoStarts")
+    }
 
     /// The last game's loser goes first or second.
     func pickStart(first: Bool) {

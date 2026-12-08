@@ -378,6 +378,10 @@ goes into that deck's record. Okay's pick of three options: without a deck of yo
 game (`ScoreController.startChooser` is -1). The new game starts without it; the seam's dice still pick a starter.
 "You won?", the WIN text and Next game stay as they are.
 
+Then a switch for it (Okay's pick: only for deck games). Your deck's setup sheet shows "Ask who goes first", subtitled
+"After every game with your deck", under the turn order. It appears only while a deck is picked, is on by default and
+is saved as `askWhoStarts`; off, the question never comes.
+
 ## Proxy printer (Okay, 2026-11-24, iOS first, Android follows)
 
 Format after piltoverarchive.com/proxies (read from its scripts with REA), in `Redesign/Proxies/`:

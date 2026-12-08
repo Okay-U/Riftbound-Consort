@@ -41,6 +41,16 @@ struct DeckPickSheet: View {
                         OnOffChip(label: "Going first", on: c.turnOrder == "first") { c.pickTurnOrder("first") }
                         OnOffChip(label: "Going second", on: c.turnOrder == "second") { c.pickTurnOrder("second") }
                     }
+                    // Without a deck the question never comes (Okay, 2026-12-08), so the switch shows with one only.
+                    if c.hasDeck {
+                        SettingsGroup {
+                            ToggleRow(
+                                title: "Ask who goes first", symbol: "questionmark.bubble", sub: "After every game with your deck", divider: false,
+                                isOn: Binding(get: { c.askWhoStarts }, set: { c.setAskWhoStarts($0) })
+                            )
+                        }
+                        .padding(.top, 10)
+                    }
                 }
                 .padding(16)
             }
