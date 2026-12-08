@@ -423,6 +423,10 @@ Scoreboard, round 14 (2026-11-11, iOS the same): WON was easy to miss and to hit
 can be undone: `ScoreState.undo` clears the winner first, `end` keeps an open start question, and the controller
 deletes the game it recorded last (`lastGame`, this run of the app only) before the seam's Undo ("Undo the result").
 
+Scoreboard, round 15 (2026-12-08, iOS the same): without a deck of yours, no "Who goes first?" after Next game. The
+answer only goes into that deck's record (Okay's pick: the confirm, the WIN text and Next game stay).
+`ScoreController.startChooser()` is -1 when `decks.find(deckId)` is null; the seam's dice still pick a starter.
+
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question
 about cookie consent (the login cookie is Riot's strictly necessary one; the app neither touches Riot's banner nor

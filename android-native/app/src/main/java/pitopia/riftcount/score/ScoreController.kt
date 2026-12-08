@@ -123,8 +123,11 @@ class ScoreController(
         apply(state.undo(), Haptic.Undo)
     }
 
-    /** Whose half asks who starts, or -1 (the question goes stale after a while). */
-    fun startChooser(): Int = state.startChooser(now())
+    /**
+     * Whose half asks who starts, or -1 (the question goes stale after a while). Without a deck of yours it is never
+     * asked: the answer only feeds that deck's record (Okay, 2026-12-08). The dice in the seam still pick a starter.
+     */
+    fun startChooser(): Int = if (decks.find(deckId) == null) -1 else state.startChooser(now())
 
     /** The last game's loser goes first or second. */
     fun pickStart(first: Boolean) {
