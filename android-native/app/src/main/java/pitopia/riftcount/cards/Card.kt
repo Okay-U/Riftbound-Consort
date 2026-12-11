@@ -77,6 +77,14 @@ data class Card(
     val isSignature get() = supertype.equals("signature", true)
     val isPreview get() = unreleased == true
 
+    /**
+     * The picture lies on its side. Riot stores most battlefields as landscape files, but some as upright files already
+     * turned a quarter to the left (15 of Spiritforged's since 2026-12), all marked "landscape": the file's own size in
+     * its name decides, the feed's mark only where the name has none.
+     */
+    val landscapeArt: Boolean
+        get() = pictureSize(media?.imageUrl)?.let { (width, height) -> width > height } ?: orientation.equals("landscape", true)
+
     /** The plain rules text without bracket codes, for one-line summaries ("[Reaction][>] Kill" → "Reaction → Kill"). */
     val summary: String?
         get() = text?.plain?.replace("[>]", " →")?.replace(Regex("\\[([^\\]]+)]"), "$1")?.replace(Regex("\\s+"), " ")?.trim()?.ifEmpty { null }
@@ -92,6 +100,13 @@ data class Card(
         val rest = if (" - " in name) name.substringAfter(" - ") else name.substringAfter(", ", "")
         return rest.substringBefore(" (").trim().ifEmpty { null }
     }
+}
+
+/** "…-744x1039.png?accountingTag=RB" is (744, 1039): Riot's CDN ends a picture's name with its size. */
+fun pictureSize(url: String?): Pair<Int, Int>? {
+    val sides = url?.substringBefore('?')?.substringAfterLast('/')?.substringBefore('.')?.substringAfterLast('-')
+        ?.split('x')?.mapNotNull { it.toIntOrNull() } ?: return null
+    return if (sides.size == 2 && sides[0] > 0 && sides[1] > 0) sides[0] to sides[1] else null
 }
 
 /** The feed's envelope (the snapshot on disk is the bare item array). */

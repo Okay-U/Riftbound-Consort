@@ -218,7 +218,12 @@ class DeckImage(private val context: Context, private val deck: Decklist, privat
         }
         val art = card?.let { url(it, loadWidth) }?.let { pictures[it] }
         canvas.clipPath(Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) })
-        if (art != null) {
+        if (art != null && rect.width() > rect.height() && art.height > art.width) {
+            // A battlefield Riot stores upright (turned a quarter to the left) is turned back into its landscape frame.
+            val turned = RectF(rect.centerX() - rect.height() / 2f, rect.centerY() - rect.width() / 2f, rect.centerX() + rect.height() / 2f, rect.centerY() + rect.width() / 2f)
+            canvas.rotate(90f, rect.centerX(), rect.centerY())
+            canvas.drawBitmap(art, crop(art, turned), turned, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        } else if (art != null) {
             canvas.drawBitmap(art, crop(art, rect), rect, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         } else {
             canvas.drawRect(rect, fill(0xFF1A1A1A.toInt()))
