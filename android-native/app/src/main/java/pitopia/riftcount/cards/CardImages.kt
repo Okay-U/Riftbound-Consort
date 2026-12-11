@@ -96,7 +96,7 @@ object CardImages {
 @Composable
 fun rememberCardArt(card: Card, widthPx: Int): State<ImageBitmap?> {
     // Landscape art (battlefields) is turned, so its long side fills the frame's height.
-    val w = if (card.orientation.equals("landscape", true)) (widthPx / CARD_ASPECT).toInt() else widthPx
+    val w = if (card.landscapeArt) (widthPx / CARD_ASPECT).toInt() else widthPx
     val url = card.media?.imageUrl?.let { CardImages.sized(it, w) }
     return produceState(initialValue = url?.let(CardImages::cached), url) {
         // Another card in the same place (a new hand) starts from its own image, never the last card's.

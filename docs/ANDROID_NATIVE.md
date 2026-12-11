@@ -537,6 +537,10 @@ Package `proxies`, the same sheet iOS prints:
     through `Share`.
   - The Export sheet's buttons, Copy text and Share as image, sit side by side in the pinned footer (Okay's iOS
     finding).
+  - Battlefield pictures (found 2026-12-11): Riot stores 17 of 77 as upright files already turned a quarter to the
+    left, all marked `orientation: landscape`. `Card.landscapeArt` reads the file's size from its name
+    (`pictureSize`), `CardFace` and `rememberCardArt` go by it, and `DeckImage` turns an upright battlefield
+    back into its landscape frame (`CardPictureTest`).
 
 ## Open points
 - 4-player scoreboard has no mock; derived in phase 1, Okay judges it.

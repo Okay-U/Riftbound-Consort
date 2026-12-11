@@ -51,7 +51,7 @@ private val EmblemAlignment = BiasAlignment(0f, -0.21f)
 fun CardFace(card: Card, errata: Boolean, art: ImageBitmap?, modifier: Modifier = Modifier, labels: () -> Float = { 1f }) {
     Box(modifier.clip(TileShape).background(Color(0xFF0B0B0B))) {
         if (art != null) {
-            CardArt(art, landscape = card.orientation.equals("landscape", true))
+            CardArt(art, landscape = card.landscapeArt)
         } else {
             Box(Modifier.fillMaxSize().placeholderArt(card))
             val domain = CardStyle.domains(card).firstOrNull()

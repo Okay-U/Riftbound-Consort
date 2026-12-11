@@ -166,6 +166,20 @@ class CardTextTest {
     }
 }
 
+class CardPictureTest {
+    private fun card(image: String?, orientation: String?) =
+        Card(id = "x", name = "Field", media = image?.let { Card.Media(imageUrl = it) }, orientation = orientation)
+
+    @Test
+    fun `a picture lies on its side when its file does, whatever the feed says`() {
+        assertTrue(card("https://cmsassets.rgpub.io/a/b-1039x744.png?accountingTag=RB", "landscape").landscapeArt)
+        assertFalse("an upright file marked landscape", card("https://cmsassets.rgpub.io/a/b-744x1039.png?accountingTag=RB", "landscape").landscapeArt)
+        assertTrue("no size in the name: the feed's mark", card("https://example.com/field.png", "landscape").landscapeArt)
+        assertFalse(card(null, null).landscapeArt)
+        assertEquals(null, pictureSize("https://x.io/a-0x9.png"))
+    }
+}
+
 class ErrataTest {
     @Test
     fun `names are matched without printing, accents or punctuation`() {
