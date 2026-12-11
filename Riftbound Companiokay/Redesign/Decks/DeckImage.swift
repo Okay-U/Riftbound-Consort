@@ -228,7 +228,10 @@ struct DeckImage: View {
     private func picture(_ card: Card?, size: CGSize, loadWidth: CGFloat) -> some View {
         let image = card.flatMap { Self.url($0, width: loadWidth) }.flatMap { content.pictures[$0] }
         return ZStack {
-            if let image {
+            if let image, size.width > size.height, image.size.height > image.size.width {
+                // A battlefield Riot stores upright (turned a quarter to the left) is turned back into its landscape frame.
+                Image(uiImage: image).resizable().scaledToFill().frame(width: size.height, height: size.width).rotationEffect(.degrees(90))
+            } else if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Color(hex: "1A1A1A")

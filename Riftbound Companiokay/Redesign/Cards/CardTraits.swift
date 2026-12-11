@@ -17,7 +17,21 @@ extension Card {
     var isToken: Bool { classification?.supertype?.lowercased() == "token" }
     /// Previewed by Riot but not legal yet; the policy asks for a visible label.
     var isPreview: Bool { unreleased == true }
-    var isLandscape: Bool { orientation?.lowercased() == "landscape" }
+    /// The picture lies on its side. Riot stores most battlefields as landscape files, but some as upright files
+    /// already turned a quarter to the left (15 of Spiritforged's since 2026-12), all marked "landscape": the file's
+    /// own size in its name decides, the feed's mark only where the name has none.
+    var isLandscape: Bool {
+        if let size = Card.pictureSize(media?.imageUrl) { return size.width > size.height }
+        return orientation?.lowercased() == "landscape"
+    }
+
+    /// "…-744x1039.png?accountingTag=RB" is (744, 1039): Riot's CDN ends a picture's name with its size.
+    static func pictureSize(_ url: String?) -> (width: Int, height: Int)? {
+        guard let name = url?.split(separator: "?").first?.split(separator: "/").last,
+              let tail = name.split(separator: ".").first?.split(separator: "-").last else { return nil }
+        let sides = tail.split(separator: "x").compactMap { Int($0) }
+        return sides.count == 2 && sides[0] > 0 && sides[1] > 0 ? (sides[0], sides[1]) : nil
+    }
 
     /// "Darius - Hand of Noxus" → "Darius", the legend part before the comma or dash.
     var title: String { Card.championName(name) }

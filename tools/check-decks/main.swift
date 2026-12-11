@@ -343,4 +343,18 @@ do {
     check(none.main.isEmpty && none.side.isEmpty && none.pileWidth == 100, "an empty deck")
 }
 
+// A card's picture lies on its side when its file does, whatever the feed's orientation says (Card.isLandscape).
+do {
+    func card(_ image: String?, _ orientation: String?) -> Card {
+        var json: [String: Any] = ["id": "x", "name": "Field"]
+        if let image { json["media"] = ["image_url": image] }
+        if let orientation { json["orientation"] = orientation }
+        return decode(json)
+    }
+    check(card("https://cmsassets.rgpub.io/a/b-1039x744.png?accountingTag=RB", "landscape").isLandscape, "a landscape file")
+    check(!card("https://cmsassets.rgpub.io/a/b-744x1039.png?accountingTag=RB", "landscape").isLandscape, "an upright file marked landscape")
+    check(card("https://example.com/field.png", "landscape").isLandscape, "no size in the name: the feed's mark")
+    check(!card(nil, nil).isLandscape && Card.pictureSize("https://x.io/a-0x9.png") == nil, "no picture, no size")
+}
+
 print("deck rules ok (\(checks) checks)")

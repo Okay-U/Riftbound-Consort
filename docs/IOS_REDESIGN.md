@@ -420,6 +420,11 @@ Format after piltoverarchive.com/proxies (read from its scripts with REA), in `R
      the file.
    - A card picture that does not load stops the image with a message; a missing splash falls back to the
      legend's glow.
+   - Battlefield pictures (found 2026-12-11): Riot stores most as landscape files but 17 of 77 as upright files
+     already turned a quarter to the left (15 of Spiritforged's, re-uploaded after 2026-11-25), all marked
+     `orientation: landscape`. `Card.isLandscape` now reads the file's size from its name (`…-744x1039.png`), so
+     tiles no longer turn an upright file again; the deck image turns an upright battlefield back into its
+     landscape frame. The proxy PDF always went by the JPEG's own size.
 
 Size: the Android screens are about 12k lines; iOS will be similar. Most logic already exists on iOS; the
 scoreboard rules are new.

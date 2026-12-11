@@ -1,5 +1,5 @@
 // Checks the proxy sheet (Redesign/Proxies): the layout on A4 and Letter, the JPEG frame reader, and a live
-// sheet of nine cards from the card feed (one battlefield, one 1488 px picture, two extra copies), read back
+// sheet of nine cards from the card feed (a battlefield stored landscape, one stored upright, two extra copies), read back
 // with PDFKit and its cross-reference table checked byte by byte. Writes the sheets and a preview of their
 // first pages into the folder given as the first argument, if any.
 
@@ -82,15 +82,19 @@ func type(_ item: [String: Any]) -> String? { (item["classification"] as? [Strin
 func picture(_ item: [String: Any]) -> String { ((item["media"] as? [String: Any])?["image_url"] as? String) ?? "" }
 let units = items.filter { type($0) == "Unit" }.prefix(5)
 let others = [items.first { type($0) == "Spell" }, items.first { type($0) == "Gear" },
-              items.first { type($0) == "Battlefield" }, items.first { picture($0).contains("-1488x2078") }].compactMap { $0 }
+              items.first { type($0) == "Battlefield" && picture($0).contains("x744.") },
+              // Riot stores some battlefields upright, already turned a quarter to the left (found 2026-12-11).
+              items.first { type($0) == "Battlefield" && picture($0).contains("-744x1039.") }].compactMap { $0 }
 let nine = (units + others).compactMap(source)
 check(nine.count == 9, "nine cards picked from the feed")
-let battlefield = others.first { type($0) == "Battlefield" }.flatMap(source)
+let battlefield = others.first { type($0) == "Battlefield" && picture($0).contains("x744.") }.flatMap(source)
+let upright = others.first { picture($0).contains("-744x1039.") && type($0) == "Battlefield" }.flatMap(source)
 
 let pictures = try await ProxyPictures.load(nine)
 check(pictures.count == 9, "all nine pictures loaded")
 check(pictures.values.allSatisfy { max($0.width, $0.height) <= 1040 }, "pictures at print size")
 check(battlefield.flatMap { pictures[$0.id] }?.landscape == true, "the battlefield's picture is landscape")
+check(upright.flatMap { pictures[$0.id] }?.landscape == false, "a battlefield stored upright stays as it is")
 let sheet = (nine + [nine[0], nine[0]]).compactMap { pictures[$0.id] }
 let folder = CommandLine.arguments.dropFirst().first.map { URL(fileURLWithPath: $0) }
 
