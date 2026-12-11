@@ -25,22 +25,17 @@ struct DeckPickSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     SheetText("Its legend names your half; finished games go into its match log.")
-                    LegendArtSwitch()
-                    PickRow(title: "No deck", sub: "Games count for all decks only", on: c.deckId.isEmpty) {
-                        c.pickDeck("")
-                        dismiss()
-                    }
-                    ForEach(decks.lists) { deck in deckRow(deck) }
-                    if decks.lists.isEmpty { SheetText("No decks yet: build one on the Decks tab.") }
+                    // The options above the decks: under a long list nobody found them (Okay, 2026-12-11).
                     Text("TURN ORDER")
                         .caps(10.5)
                         .foregroundStyle(.white.opacity(0.6))
-                        .padding(.top, 10)
+                        .padding(.top, 4)
                     HStack(spacing: 6) {
                         OnOffChip(label: "Unknown", on: c.turnOrder.isEmpty) { c.pickTurnOrder("") }
                         OnOffChip(label: "Going first", on: c.turnOrder == "first") { c.pickTurnOrder("first") }
                         OnOffChip(label: "Going second", on: c.turnOrder == "second") { c.pickTurnOrder("second") }
                     }
+                    .padding(.bottom, 6)
                     // Without a deck the question never comes (Okay, 2026-12-08), so the switch shows with one only.
                     if c.hasDeck {
                         SettingsGroup {
@@ -49,8 +44,14 @@ struct DeckPickSheet: View {
                                 isOn: Binding(get: { c.askWhoStarts }, set: { c.setAskWhoStarts($0) })
                             )
                         }
-                        .padding(.top, 10)
                     }
+                    LegendArtSwitch()
+                    PickRow(title: "No deck", sub: "Games count for all decks only", on: c.deckId.isEmpty) {
+                        c.pickDeck("")
+                        dismiss()
+                    }
+                    ForEach(decks.lists) { deck in deckRow(deck) }
+                    if decks.lists.isEmpty { SheetText("No decks yet: build one on the Decks tab.") }
                 }
                 .padding(16)
             }

@@ -382,6 +382,9 @@ Then a switch for it (Okay's pick: only for deck games). Your deck's setup sheet
 "After every game with your deck", under the turn order. It appears only while a deck is picked, is on by default and
 is saved as `askWhoStarts`; off, the question never comes.
 
+Okay 2026-12-11: the turn order and the switch sit at the top of the sheet, above Legend art and the decks; under a
+long deck list they were out of sight.
+
 ## Proxy printer (Okay, 2026-11-24, iOS first, Android follows)
 
 Format after piltoverarchive.com/proxies (read from its scripts with REA), in `Redesign/Proxies/`:
