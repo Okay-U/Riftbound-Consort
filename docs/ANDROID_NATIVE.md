@@ -429,6 +429,8 @@ answer only goes into that deck's record (Okay's pick: the confirm, the WIN text
 Then a switch for it (Okay's pick: only for deck games). "Ask who goes first", subtitled "After every game with your
 deck", sits in `DeckPickSheet` under the turn order. It shows only with a deck (`c.hasDeck`), is on by default
 (`AppSettings.askWhoStarts`, key `askWhoStarts` as on iOS), and when off the question never comes.
+Okay 2026-12-11: the turn order and the switch sit at the top of `DeckPickSheet`, above Legend art and the decks;
+under a long deck list they were out of sight.
 
 Events, round 3 (2026-10-28, iOS the same): the signed-out Events page says where the Riot sign-in stays (the app's
 browser on this phone) and that Sign out of Riot in the PlayRiftbound menu removes it, after a tester's question

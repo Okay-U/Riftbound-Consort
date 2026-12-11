@@ -50,6 +50,21 @@ fun DeckPickSheet(c: ScoreController, decks: List<Decklist>, index: Map<String, 
     Sheet("Your deck", onDismiss) { close ->
         BasicText("Your deck", style = SheetTitle)
         BasicText("Its legend names your half; finished games go into its match log.", Modifier.padding(top = 4.dp, bottom = 12.dp), style = SheetText)
+        // The options above the decks: under a long list nobody found them (Okay, 2026-12-11).
+        BasicText("TURN ORDER", Modifier.padding(bottom = 8.dp), style = Label)
+        Row(Modifier.padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OnOffChip("Unknown", c.turnOrder.isEmpty(), Color.White, 34.dp) { c.pickTurnOrder("") }
+            OnOffChip("Going first", c.turnOrder == "first", Color.White, 34.dp) { c.pickTurnOrder("first") }
+            OnOffChip("Going second", c.turnOrder == "second", Color.White, 34.dp) { c.pickTurnOrder("second") }
+        }
+        // Without a deck the question never comes (Okay, 2026-12-08), so the switch shows with one only.
+        if (c.hasDeck) {
+            Group(Modifier.padding(bottom = 8.dp)) {
+                ToggleRow("Ask who goes first", SettingsIcons.Ask, "After every game with your deck", divider = false, on = AppSettings.askWhoStarts.on) {
+                    AppSettings.askWhoStarts.on = it
+                }
+            }
+        }
         LegendArtSwitch()
         PickRow("No deck", "Games count for all decks only", c.deckId.isEmpty()) {
             c.pickDeck("")
@@ -63,20 +78,6 @@ fun DeckPickSheet(c: ScoreController, decks: List<Decklist>, index: Map<String, 
             }
         }
         if (decks.isEmpty()) BasicText("No decks yet: build one on the Decks tab.", style = SheetText)
-        BasicText("TURN ORDER", Modifier.padding(top = 10.dp, bottom = 8.dp), style = Label)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OnOffChip("Unknown", c.turnOrder.isEmpty(), Color.White, 34.dp) { c.pickTurnOrder("") }
-            OnOffChip("Going first", c.turnOrder == "first", Color.White, 34.dp) { c.pickTurnOrder("first") }
-            OnOffChip("Going second", c.turnOrder == "second", Color.White, 34.dp) { c.pickTurnOrder("second") }
-        }
-        // Without a deck the question never comes (Okay, 2026-12-08), so the switch shows with one only.
-        if (c.hasDeck) {
-            Group(Modifier.padding(top = 14.dp)) {
-                ToggleRow("Ask who goes first", SettingsIcons.Ask, "After every game with your deck", divider = false, on = AppSettings.askWhoStarts.on) {
-                    AppSettings.askWhoStarts.on = it
-                }
-            }
-        }
         Spacer(Modifier.height(4.dp))
     }
 }
